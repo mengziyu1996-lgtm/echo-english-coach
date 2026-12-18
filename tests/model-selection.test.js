@@ -10,6 +10,7 @@ const tools = { codex: 'codex', claude: 'claude', agy: 'agy' };
 const ready = { status: 'ready', windows: [] };
 const options = {
   tools,
+  local: { inspect: async () => ({ models: [], status: 'missing' }) },
   models: { claude: 'sonnet', codex: '', gemini: 'gemini-4-carbon-low' },
   probe: async () => ({ codex: ready, claude: ready, gemini: ready }),
 };

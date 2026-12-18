@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { readCatalog } from '../src/catalog.js';
+import { readCatalog as catalog } from '../src/catalog.js';
+
+const readCatalog = (tools, options = {}) =>
+  catalog(tools, { ...options, local: { inspect: async () => ({ models: ['example:3b'] }) } });
 
 const tools = { codex: 'mock-codex', agy: 'mock-agy' };
 function mockModels(t, pages, agy, agyError = null) {
@@ -69,6 +72,7 @@ test('Catalog reads visible model IDs only, paginates Codex and restricts agy to
     codex: ['gpt-alpha', 'gpt-beta.1'],
     claude: ['sonnet', 'opus', 'haiku'],
     gemini: ['gemini-one', 'gemini-two'],
+    ollama: ['example:3b'],
   });
   assert.deepEqual(
     sent.map((m) => m.method),
@@ -90,6 +94,7 @@ test('Non-catalog diagnostics and failed model lists never reach the caller', as
     codex: [],
     claude: ['sonnet', 'opus', 'haiku'],
     gemini: [],
+    ollama: ['example:3b'],
   });
 });
 test('Stalled Codex model requests are bounded and leave the other choices usable', async (t) => {

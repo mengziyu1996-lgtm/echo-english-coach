@@ -1,4 +1,6 @@
 import { preferences, openModels, routeTitle, providerLabel, livePicker } from './models.js';
+import { initCheckin } from './checkin.js';
+import { initVocabulary } from './vocabulary.js';
 import { desktopRequest, isDesktop } from './bridge.js';
 import { initReading } from './reading.js';
 import { initWriting } from './writing.js';
@@ -9,7 +11,9 @@ import { sceneArt } from './art.js';
 import { createLive } from './live.js';
 import { initListening } from './listening.js';
 
+const progress = initCheckin({ trigger: $('#dailyCheckin') });
 const names = {
+  ollama: 'Ollama',
   auto: '自动调度',
   codex: 'Codex',
   claude: 'Claude Code',
@@ -79,7 +83,7 @@ function controls() {
   $('#liveSub').hidden = !!call;
   $('#linkState').textContent = call ? '通话中' : boot.configured ? '已配置密钥' : '尚未连接';
   talk.inert = !!call;
-  for (const id of ['scene', 'level', 'hint', 'reset', 'router', 'live', 'review'])
+  for (const id of ['scene', 'level', 'hint', 'reset', 'router', 'dailyCheckin', 'live', 'review'])
     $('#' + id).disabled = locked;
   $('#review').disabled = locked || !rounds();
   $('#review').title = rounds() ? '根据这段对话复盘' : '先说一句英语再来复盘';
@@ -195,6 +199,7 @@ function routes() {
     api,
     state,
     onApply() {
+      document.dispatchEvent(new Event('echo-models'));
       currentReview = null;
       controls();
       error();
@@ -237,6 +242,8 @@ async function ask(mode = 'chat') {
   if (mode === 'chat') {
     write();
     if (value === '/live') return liveDialog();
+    if (value === '/words') return changeView('vocabulary');
+    if (value === '/checkin') return progress.open();
     if (value === '/listen') return changeView('listening', scene, level);
     if (value === '/review') return rounds() ? ask('review') : toast('先说一句英语再来复盘。');
     if (value === '/hint') return showHint();
@@ -268,6 +275,7 @@ async function ask(mode = 'chat') {
     } else {
       currentReview = null;
       dialog.push({ ...answer, role: 'coach' });
+      progress.record('conversation');
       if ($('#autoSpeak').checked) speak(answer.text);
     }
   } catch (e) {
@@ -450,6 +458,7 @@ function startCall(secret) {
       '. Speak at the learner’s level. Give one new natural English story of 2 to 4 sentences, then ask ONE comprehension question in English. Wait. The learner may answer in English or Mandarin. Accept equivalent answers. If the learner asks to repeat, repeat the original passage verbatim more slowly. After their answer, give a brief explanation in Mandarin with the key English phrase, then ask if they want a new passage. Never give the answer before the attempt.';
     opening = 'Start the first listening exercise now.';
   }
+  let spoke = false;
   let muted = false,
     firstChunk = true,
     started = 0,
@@ -494,6 +503,10 @@ function startCall(secret) {
       }
     },
     onText(role, delta) {
+      if (role === 'user' && delta.trim() && !spoke) {
+        progress.record('live');
+        spoke = true;
+      }
       if (firstChunk && !rounds() && role === 'coach') dialog = [];
       const last = dialog.at(-1);
       if (!firstChunk && last?.role === role && last.provider === 'live') {
@@ -540,9 +553,10 @@ window.addEventListener('pagehide', () => {
 });
 let active = '';
 const views = {},
-  opts = { api, names, getRoute: () => state.route };
+  opts = { api, names, progress, getRoute: () => state.route };
 const entries = {
   listening: () => initListening(opts),
+  vocabulary: () => initVocabulary({ ...opts, root: $('#vocabulary') }),
   conversation: () => ({
     resume() {
       talk.scrollTop = talk.scrollHeight;
@@ -557,7 +571,7 @@ const entries = {
   }),
   reading: () => initReading({ ...opts, root: $('#reading') }),
   writing: () => initWriting({ ...opts, root: $('#writing') }),
-  reviewBook: () => initReview({ root: $('#reviewBook') }),
+  reviewBook: () => initReview({ progress, root: $('#reviewBook') }),
 };
 function changeView(id, topic, difficulty) {
   if (call || busy || recognition) return;
@@ -588,7 +602,8 @@ try {
   const initial = boot.initial || {};
   if (initial.scene) {
     ({ scene, level } = initial);
-    if (['auto', 'claude', 'codex', 'gemini'].includes(initial.route)) state.route = initial.route;
+    if (['auto', 'claude', 'codex', 'gemini', 'ollama'].includes(initial.route))
+      state.route = initial.route;
     if (initial.models) state.models = { ...initial.models };
     dialog = initial.dialog || [first(scene)];
     lesson();

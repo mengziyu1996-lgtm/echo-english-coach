@@ -253,7 +253,7 @@ const english = (el) => {
   return el;
 };
 
-export function initReading({ root }) {
+export function initReading({ root, progress }) {
   let current = 2;
   const results = new Map();
   try {
@@ -489,6 +489,7 @@ export function initReading({ root }) {
       quiz.onsubmit = (event) => {
         event.preventDefault();
         if (answers || check.disabled) return;
+        progress.record('reading', story.level);
         results.set(
           story.level,
           [...quiz.querySelectorAll('input:checked')].map((r) => Number(r.value)),

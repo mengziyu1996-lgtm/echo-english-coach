@@ -1,5 +1,6 @@
 import childProcess from 'node:child_process';
 import { validModelId } from '../public/model-id.js';
+import { createOllama } from './ollama.js';
 
 function options() {
   const env = { ...process.env };
@@ -101,10 +102,11 @@ function codexModels(file, timeout) {
 }
 
 /** No inference or transcript. Claude aliases are suggestions, not an entitlement check. */
-export async function readCatalog(tools = {}, { timeout = 8500 } = {}) {
-  const [codex, gemini] = await Promise.all([
+export async function readCatalog(tools = {}, { timeout = 8500, local = createOllama() } = {}) {
+  const [codex, gemini, installed] = await Promise.all([
     codexModels(tools.codex, timeout),
     tools.gemini ? [] : agyModels(tools.agy, timeout),
+    local.inspect(Math.min(timeout, 2500)),
   ]);
-  return { codex, claude: ['sonnet', 'opus', 'haiku'], gemini };
+  return { codex, claude: ['sonnet', 'opus', 'haiku'], gemini, ollama: installed.models };
 }

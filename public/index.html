@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="/review-book.css" />
     <link rel="stylesheet" href="/modules.css" />
     <link rel="stylesheet" href="/models.css" />
+    <link rel="stylesheet" href="/vocabulary.css" />
+    <link rel="stylesheet" href="/checkin.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -26,6 +28,7 @@
           <button id="hearing" data-view="listening" aria-pressed="true">
             <i data-i="headphones"></i>听力
           </button>
+          <button data-view="vocabulary" aria-pressed="false"><i data-i="cards"></i>背单词</button>
           <button id="speaking" data-view="conversation" aria-pressed="false">
             <i data-i="mic"></i>对话
           </button>
@@ -37,12 +40,14 @@
           </button>
         </div>
         <div class="actions">
+          <button id="dailyCheckin" aria-haspopup="dialog" aria-label="学习打卡"></button>
           <button id="router" class="border" aria-haspopup="dialog" title="模型与额度">
             <i data-i="sliders"></i><span id="routeName">模型 · 自动</span><i data-i="down"></i>
           </button>
         </div>
       </nav>
     </header>
+    <main class="wrap" id="vocabulary" hidden></main>
     <main class="wrap" id="listening">
       <aside class="card">
         <div id="listenArt" aria-hidden="true"></div>

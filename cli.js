@@ -14,7 +14,7 @@ const coach = createCoach();
 const catalog = createCatalog();
 async function showModels(overrides = {}) {
   const lists = await catalog(true);
-  for (const id of ['codex', 'claude', 'gemini']) {
+  for (const id of ['codex', 'claude', 'gemini', 'ollama']) {
     console.log(
       names[id] +
         (overrides[id] ? ' · ' + overrides[id] : '') +
@@ -60,7 +60,10 @@ async function doctor() {
       .join('  ');
     console.log(
       p.name.padEnd(12),
-      label ||
+      (p.id === 'ollama'
+        ? { ready: '本地可用', missing: '请启动 Ollama', empty: '暂无本地模型' }[p.status]
+        : '') ||
+        label ||
         { auth: '请登录', ready: '可调用，余量未返回', unknown: '未获取到额度', missing: '未安装' }[
           p.status
         ],
@@ -120,7 +123,7 @@ async function chat() {
           .join(' '),
     );
     console.log(
-      '/level ' + Object.keys(levels).join(' | ') + '     /use auto | gemini | claude | codex',
+      '/level ' + Object.keys(levels).join(' | ') + '     /use auto | gemini | claude | codex | ollama',
     );
   }
   help();

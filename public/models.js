@@ -2,8 +2,14 @@ import { $, node, button, show, modal, toast } from './ui.js';
 import { validModelId } from './model-id.js';
 
 const storage = 'echo.modelPreferences.v1';
-const ids = ['codex', 'claude', 'gemini'];
-const names = { auto: '自动调度', codex: 'Codex', claude: 'Claude Code', gemini: 'Gemini' };
+const ids = ['codex', 'claude', 'gemini', 'ollama'];
+const names = {
+  ollama: 'Ollama',
+  auto: '自动调度',
+  codex: 'Codex',
+  claude: 'Claude Code',
+  gemini: 'Gemini',
+};
 const aliases = { sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' };
 const custom = ':custom';
 const label = (id) => (Object.hasOwn(aliases, id) ? aliases[id] : id);
@@ -36,6 +42,7 @@ function save(state) {
 }
 export function routeTitle(route, models) {
   if (route === 'auto') return '模型 · 自动';
+  if (route === 'ollama') return models.ollama ? '本地 · ' + models.ollama : '本地 · Ollama';
   return models[route] ? label(models[route]) : '模型 · ' + names[route];
 }
 function options(select, id, items, defaultName, current) {
@@ -51,6 +58,11 @@ function options(select, id, items, defaultName, current) {
 }
 function quota(pool) {
   if (!pool) return '正在读取额度…';
+  if (pool.id === 'ollama')
+    return (
+      { ready: '本地运行 · 仅此电脑', empty: '本机暂无模型', missing: '请启动 Ollama' }[pool.status] ||
+      '本地服务不可用'
+    );
   if (pool.cooldown > Date.now()) return '冷却至 ' + new Date(pool.cooldown).toLocaleTimeString();
   if (pool.windows?.length) {
     return pool.windows
@@ -79,7 +91,7 @@ export function openModels({ api, state, onApply }) {
   const explanation = node(
     'p',
     'modelHelp',
-    '选模型后会固定使用该入口。选回「自动调度」可按余量切换，并保留各入口的模型偏好。',
+    '自动调度只在三路云端服务间切换。选择 Ollama 后，文字练习仅使用本机模型，Gemini Live 仍单独联网。',
   );
   const refresh = button('刷新列表', () => load(true), 'link', 'restart');
   refresh.id = 'refreshModels';

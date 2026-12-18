@@ -34,16 +34,25 @@ internal sealed partial class EchoWindow
                 await Expect(core,@"document.querySelectorAll('.passed').length>3",32);
                 await core.ExecuteScriptAsync(@"document.querySelector('#play').click()");
                 Log("MP3 playback passed");
-                foreach(var page in new[]{"reading","writing","reviewBook","conversation","studio"}){
+                foreach(var page in new[]{"vocabulary","reading","writing","reviewBook","conversation","studio"}){
                     await core.ExecuteScriptAsync("document.querySelector('[data-view="+page+"]').click()");
                     await Expect(core,"document.querySelector('#"+page+"').offsetWidth>0 && document.querySelector('#"+page+"').innerText.length>24",10);
                     await Take(core,page);
+                    if(page=="vocabulary"){
+                        await core.ExecuteScriptAsync("document.querySelector('#wordFlip').click()");
+                        await Expect(core,"document.querySelectorAll('[data-rate]').length===3",10);
+                        await Take(core,"wordsRevealed");
+                        await core.ExecuteScriptAsync("document.querySelector('#wordGoalEdit').click()");
+                        await Expect(core,"document.querySelector('#wordGoal') && !document.querySelector('#wordGoal').hidden",10);
+                        await Take(core,"dailyGoals");
+                        await core.ExecuteScriptAsync("document.querySelector('#close').click()");
+                    }
                     Log(page+" loaded");
                 }
                 await Expect(core,@"navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioWorkletNode && window.isSecureContext",5);
                 Log("Secure microphone and worklet APIs available");
                 await core.ExecuteScriptAsync(@"document.querySelector('#router').click()");
-                await Expect(core,@"document.querySelectorAll('.route').length===4 && !document.querySelector('#refreshModels').disabled",90);
+                await Expect(core,@"document.querySelectorAll('.route').length===5 && !document.querySelector('#refreshModels').disabled",90);
                 Log(await core.ExecuteScriptAsync(@"Array.from(document.querySelectorAll('.modelField select')).map(s=>[s.id,s.options.length])"));
                 await Take(core,"quota");
                 Log(await core.ExecuteScriptAsync(@"document.querySelector('#content').innerText"));

@@ -45,7 +45,7 @@ const topics = [
   },
 ];
 
-export function initWriting({ root, api, names, getRoute }) {
+export function initWriting({ root, api, names, getRoute, progress }) {
   root.innerHTML = `
     <aside class="card">
       <div class="writeArt"></div>
@@ -220,6 +220,7 @@ export function initWriting({ root, api, names, getRoute }) {
         request.signal,
       );
       if (request.signal.aborted) return;
+      progress.record('writing');
       drafts[index].result = result;
       drafts[index].version = version();
       showFeedback();

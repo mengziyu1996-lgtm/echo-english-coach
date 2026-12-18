@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Echo 英语陪练")]
 [assembly: AssemblyProduct("Echo English")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 internal static class Program
 {
@@ -23,7 +23,7 @@ internal static class Program
     public static string Data;
     public static bool Live;
     public static EventWaitHandle ShowLive;
-    public const string Title = "Echo · 英语陪练 1.2";
+    public const string Title = "Echo · 英语陪练 1.3";
     [STAThread]
     public static void Main(string[] args)
     {
@@ -41,14 +41,14 @@ internal static class Program
 #if ECHO_TEST
                 @"Local\EchoEnglishLive_927CB88B_test"))
 #else
-                @"Local\EchoEnglishLive_927CB88B_app12"))
+                @"Local\EchoEnglishLive_927CB88B_app13"))
 #endif
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset,
                 @"Local\EchoEnglishWindow_927CB88B" +
 #if ECHO_TEST
                 "_test",
 #else
-                "_app12",
+                "_app13",
 #endif
                 out own))
             {

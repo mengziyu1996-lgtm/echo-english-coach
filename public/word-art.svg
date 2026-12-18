@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150" width="360" height="150">
+  <path fill="#ffebc8" d="M0 0h360v150H0z"/>
+  <circle cx="62" cy="30" r="21" fill="#ffa05f"/>
+  <path fill="#fff5d9" d="M-5 33q8-8 16-5 16-19 31 0l22 5zm84 9q8-7 17-5 8-10 20-1l28 6zm93-29q9-7 19-4 14-14 24 0l15 4zm82 17q10-9 18-7 12-11 24 1l25 6z"/>
+  <path fill="#f6d2a7" d="M0 61h12V46h15v15h6V50h15v16h7V56h21V40h11v24h22V53h27v17h60V45h12v12h19V36h13v25h8V45h14v9h21v12h12V48h19v12h17V31h21v14h15v50H0z"/>
+  <path fill="#edb386" d="M0 65h44v25H0zm47 4h25v21H47zm29-11h36v32H76zm158 7h24v25h-24zm89-12h37v37h-37z"/>
+  <path fill="#d98961" d="M-5 65l8-8h33l10 8zm50 4 7-6h14l9 6zm27-11 9-7h26l9 7zm156 7 9-6h18l9 6zm91-12 8-8h27l12 8z"/>
+  <path fill="#ffe0ad" d="M7 71h5v9H7zm12 0h5v9h-5zm12 0h5v9h-5zm51-8h4v8h-4zm10 0h4v8h-4zm146 7h5v8h-5zm11 0h5v8h-5z"/>
+  <path fill="#99ad7a" d="M0 53q11-8 18 8 11-2 11 8 10 1 12 14H0zm228 32q5-12 18-9 4-16 18-10 9-7 15-2l14 21z"/>
+  <path fill="#679476" d="M0 64q9-10 16 5 9-1 13 15H0zm247 22q6-15 16-10 10-11 21-5l9 15z"/>
+  <path fill="#eeb379" d="M0 0h10v84H0zm105 0h10v84h-10zm154 0h10v84h-10zm92 0h9v84h-9z"/>
+  <path fill="#fff5d9" d="M4 0h6v84H4zm105 0h6v84h-6zm154 0h6v84h-6zm92 0h5v84h-5z"/>
+  <path fill="#ffdfaf" d="M0 83h360v13H0z"/>
+  <path fill="#c88253" d="M0 88h360v9H0z"/>
+  <path fill="#f5cd98" d="M0 94h360v56H0z"/>
+  <path fill="#ffe2ae" d="M37 94h64l60 56H96zm91 0h123l60 56H188zm153 0h48l60 56h-48z"/>
+  <path fill="#e8ab76" d="M0 115h360v1H0zm0 21h360v1H0z"/>
+  <path fill="#dc955c" d="M20 149h44l-19-15H4zm263 0h-17l-36-32h22z" opacity=".34"/>
+
+  <!-- A jade plant on the sunny sill. -->
+  <ellipse cx="307" cy="116" rx="40" ry="5" fill="#d79562"/>
+  <g fill="none" stroke="#226254" stroke-width="3">
+    <path d="M303 92q-8-35 9-66m-10 65q-1-23-21-39m24 39q3-33 26-44m-22 41q6-12 29-13"/>
+  </g>
+  <path fill="#163f39" d="M310 34q0-23 23-27 2 20-23 27zm-9 18q-25-7-23-33 21 3 23 33zm17 3q12-26 35-23-7 24-35 23zm-20 20q-26 7-41-12 25-8 41 12zm14 4q19-22 44-11-11 22-44 11z"/>
+  <path fill="#679476" d="M310 34q0-23 23-27zm-9 18q-25-7-23-33zm17 3q12-26 35-23zm-20 20q-26 7-41-12zm14 4q19-22 44-11z"/>
+  <path fill="#226254" d="M289 59q-24 0-31-19 25 1 31 19zm16 16q-8-15 8-33 10 16-8 33zm4 11q1-18 25-24-1 19-25 24zm-7 1q-15 3-29-6 17-10 29 6z"/>
+  <path fill="#abc398" d="M289 59q-24 0-31-19zm16 16q-8-15 8-33zm4 11q1-18 25-24zm-7 1q-15 3-29-6z"/>
+  <path fill="#d96743" d="M283 87h44l-6 29h-32z"/>
+  <path fill="#ad4b31" d="M314 90h13l-6 26h-15z"/>
+  <path fill="#ed8752" d="M288 91h9l4 25h-10z"/>
+  <rect x="280" y="85" width="50" height="8" rx="2" fill="#f58a52"/>
+  <rect x="313" y="85" width="17" height="8" rx="2" fill="#c96137"/>
+
+  <!-- Coffee, saucer and wisps of steam. -->
+  <ellipse cx="62" cy="119" rx="45" ry="6" fill="#d79562"/>
+  <ellipse cx="53" cy="116" rx="37" ry="6" fill="#226254"/>
+  <ellipse cx="53" cy="114" rx="37" ry="6" fill="#fff5d9"/>
+  <path fill="none" stroke="#226254" stroke-width="5" d="M33 87q-21-9-17 7 1 9 19 10"/>
+  <path fill="#226254" d="M27 81h52q-2 30-16 33H43q-14-4-16-33z"/>
+  <path fill="#163f39" d="M65 82h14q-2 29-16 32H50q15-6 15-32z"/>
+  <path fill="#679476" d="M32 87h5q2 16 10 23-12-6-15-23z"/>
+  <ellipse cx="53" cy="81" rx="26" ry="6.7" fill="#fff5d9"/>
+  <ellipse cx="53" cy="81.7" rx="22" ry="4.5" fill="#8c4a2f"/>
+  <path d="M45 71q-5-6 0-11t1-10m12 17q-4-5 0-9t2-9" fill="none" stroke="#fff5d9" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Cloth-bound books and a ribbon bookmark. -->
+  <ellipse cx="185" cy="129" rx="97" ry="7" fill="#d79562"/>
+  <rect x="93" y="110" width="158" height="19" rx="5" fill="#163f39"/>
+  <path fill="#fff0c8" d="M103 113h148q-4 7 0 13H103q-4-7 0-13z"/>
+  <path d="M104 118h144m-95 4h96" stroke="#e7b779" stroke-width="1"/>
+  <path fill="#d96743" d="M124 117h12v19l-6-4-6 4z"/>
+  <rect x="104" y="94" width="158" height="17" rx="5" fill="#c35636"/>
+  <path fill="#f7d49d" d="M105 97h144q5 5 0 11H105q4-5 0-11z"/>
+  <path fill="#ffaf57" d="M251 94h5v17h-5z"/>
+  <path fill="#bb5432" d="M100 110h150v2H100z"/>
+
+  <!-- Two large flashcards, with hand-drawn serif letterforms. -->
+  <g transform="rotate(10 189 60)">
+    <rect x="136" y="24" width="110" height="75" rx="8" fill="#cf8953"/>
+    <rect x="136" y="21" width="110" height="75" rx="8" fill="#fff7df" stroke="#d09762" stroke-width="1.5"/>
+    <path d="M149 34h84m-84 12h84m-84 12h84m-84 12h84m-84 12h60" stroke="#c2d5bd" stroke-width="1.5"/>
+    <path d="M161 21v75" stroke="#ecad83" stroke-width="2"/>
+  </g>
+  <g transform="rotate(-8 163 62)">
+    <rect x="105" y="26" width="118" height="78" rx="8" fill="#cf8953"/>
+    <rect x="105" y="22" width="118" height="78" rx="8" fill="#fffae9" stroke="#ddaa77" stroke-width="1.5"/>
+    <circle cx="116" cy="33" r="3.4" fill="#f2c995"/>
+    <path fill="#163f39" fill-rule="evenodd" d="M127 83v-3q5 0 7-5l17-39h4l17 39q2 5 6 5v3h-22v-3q8 0 5-6l-2-6h-17l-3 7q-2 5 6 5v3zm16-19h14l-7-17zM180 57q4-5 13-5 13 0 13 10v14q0 6 4 2l1 2q-3 4-8 4-5 0-6-5-5 5-12 5-9 0-9-8 0-9 21-12v-4q0-6-5-6-5 0-5 4 0 5-5 5-6-1-2-6zm17 10q-12 2-12 8 0 4 4 5 5 0 8-5z"/>
+    <path d="M131 90h53" stroke="#d96743" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(195 142) rotate(-8)">
+    <path fill="#d7965e" d="M0 2l12-3h90v7H12z"/>
+    <path fill="#fff5d9" d="M-2 0l14-4v8z"/>
+    <path fill="#163f39" d="M-2 0l5-1.5v3z"/>
+    <rect x="12" y="-4" width="80" height="8" fill="#d96743"/>
+    <rect x="12" y="-4" width="80" height="4" fill="#ffaf57"/>
+    <rect x="91" y="-4" width="13" height="8" rx="2" fill="#d96743"/>
+    <rect x="90" y="-4" width="7" height="8" fill="#226254"/>
+    <path d="M91-2h5" stroke="#abc398" stroke-width="2"/>
+  </g>
+</svg>

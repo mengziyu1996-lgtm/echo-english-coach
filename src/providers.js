@@ -76,13 +76,15 @@ export function findTools() {
   };
 }
 
-export const ids = ['gemini', 'claude', 'codex'];
-export const names = { codex: 'Codex', gemini: 'Gemini', claude: 'Claude Code' };
+export const cliIds = ['gemini', 'claude', 'codex'];
+export const ids = [...cliIds, 'ollama'];
+export const names = { codex: 'Codex', gemini: 'Gemini', claude: 'Claude Code', ollama: 'Ollama' };
 export function getModels(tools = {}) {
   return {
     gemini: process.env.ECHO_GEMINI_MODEL || (tools.gemini ? '' : 'gemini-4-carbon-low'),
     claude: process.env.ECHO_CLAUDE_MODEL || 'sonnet',
     codex: process.env.ECHO_CODEX_MODEL || '',
+    ollama: process.env.ECHO_OLLAMA_MODEL || '',
   };
 }
 export class CoachError extends Error {

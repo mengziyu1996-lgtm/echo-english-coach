@@ -13,6 +13,14 @@ const assets = new Set([
   'models.js',
   'model-id.js',
   'models.css',
+  'vocabulary.js',
+  'vocab-engine.js',
+  'word-bank.js',
+  'word-examples.js',
+  'vocabulary.css',
+  'checkin.js',
+  'days.js',
+  'checkin.css',
   'modules.css',
   'reading.css',
   'reading.js',
@@ -31,6 +39,7 @@ const assets = new Set([
   'live.js',
   'capture.js',
   'logo.svg',
+  'word-art.svg',
 ]);
 const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' };
 const harden = {

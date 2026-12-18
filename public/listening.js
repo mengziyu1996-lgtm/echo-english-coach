@@ -9,7 +9,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const code = (scene, level) => scene + '-' + level;
 const scenes = Object.keys(bank);
 const time = (t) => Math.floor(t / 60) + ':' + pad(Math.floor(t % 60));
-export function initListening({ api, names, getRoute }) {
+export function initListening({ api, names, getRoute, progress }) {
   let scene = 'cafe',
     level = 'B1',
     kind = 'quiz',
@@ -181,6 +181,7 @@ export function initListening({ api, names, getRoute }) {
           if (!heard || attempt.choice !== undefined) return;
           player.stop();
           attempt.choice = i;
+          progress.record('listening', current.provider ? null : scene + '-' + level + '-quiz');
           drawExercise();
           drawList();
         },
@@ -234,6 +235,8 @@ export function initListening({ api, names, getRoute }) {
       '核对听写',
       () => {
         if (!note.text.trim()) return;
+        if (!note.checked)
+          progress.record('listening', current.provider ? null : scene + '-' + level + '-dict-' + i);
         note.checked = true;
         drawExercise();
       },

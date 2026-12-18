@@ -1,0 +1,657 @@
+/* Compact header for seven study modes and the calendar. */
+header nav.wrap {
+  width: min(1180px, 95%);
+  gap: 10px;
+}
+header nav .actions {
+  gap: 5px;
+}
+header nav .brand span {
+  display: none;
+}
+header .switcher button,
+header .switcher #notebook {
+  padding: 10px 12px;
+}
+header #routeName {
+  max-width: 116px;
+}
+header #router {
+  gap: 6px;
+}
+@media (min-width: 1280px) {
+  header nav .brand span {
+    display: block;
+  }
+  header #routeName {
+    max-width: 110px;
+  }
+}
+@media (max-width: 1150px) {
+  header .switcher button,
+  header .switcher #notebook {
+    padding-inline: 9px;
+  }
+  header .switcher i {
+    display: none;
+  }
+  header #routeName {
+    max-width: 100px;
+  }
+}
+@media (max-width: 975px) {
+  header .switcher button,
+  header .switcher #notebook {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 850px) {
+  header nav.wrap {
+    gap: 2px;
+    width: 94%;
+  }
+  header .switcher button,
+  header .switcher #notebook {
+    font-size: 14px;
+    padding: 8px 7px;
+  }
+  header #routeName {
+    max-width: 29vw;
+  }
+}
+@media (max-width: 525px) {
+  header .switcher button,
+  header .switcher #notebook {
+    font-size: 12px;
+    padding: 7px 4px;
+  }
+  header .switcher {
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 355px) {
+  header .switcher button,
+  header .switcher #notebook {
+    font-size: 11px;
+    padding: 7px 3px;
+  }
+}
+.wordShelf,
+.wordDesk {
+  min-width: 0;
+}
+.wordArt {
+  display: block;
+  width: 100%;
+  aspect-ratio: 360/150;
+  object-fit: cover;
+  background: #f7ebd7;
+}
+.wordShelf .inset {
+  padding: 20px 21px;
+}
+.wordShelf h2 {
+  font-size: 20px;
+}
+.wordTotal,
+.wordDeckCount,
+.wordDeckLabel small,
+.wordStat span,
+.wordAuto,
+.wordNote,
+.wordFoot small,
+.wordFeedback,
+.wordMeta,
+.wordSpellHint {
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 400;
+}
+.wordDecks {
+  display: grid;
+  gap: 4px;
+  margin: 13px -5px 15px;
+}
+.wordDeck {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 11px;
+  border-radius: 12px;
+  text-align: left;
+  min-width: 0;
+}
+.wordDeck[aria-pressed='true'] {
+  background: #e7f3ec;
+  color: var(--brand);
+}
+.wordDeckNo {
+  color: #688577;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.wordDeckCount {
+  font-size: 12px;
+}
+.wordDeckLabel strong {
+  display: block;
+  font-size: 15px;
+}
+.wordDeckLabel small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.wordShelfStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.wordStat {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 5px;
+}
+.wordStat b {
+  font-size: 20px;
+  font-weight: 600;
+}
+.wordStat:first-child b {
+  color: #b95a36;
+}
+.wordDesk {
+  display: flex;
+  flex-direction: column;
+}
+.wordBar {
+  padding: 0 26px;
+  border-bottom: 1px solid var(--edge);
+  gap: 15px;
+}
+.wordTabs {
+  display: flex;
+  gap: 23px;
+}
+.wordTab {
+  color: #68766e;
+  display: flex;
+  align-items: center;
+  padding: 21px 0;
+  font-size: 16px;
+  border-radius: 0;
+  position: relative;
+}
+.wordTab[aria-pressed='true'] {
+  color: var(--dark);
+  font-weight: 700;
+}
+.wordTab:hover:not(:disabled) {
+  background: none;
+}
+.wordTab[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  height: 3px;
+  background: var(--brand);
+  border-radius: 2px;
+  width: 100%;
+}
+.wordAuto {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wordAuto input {
+  margin: 0;
+  accent-color: var(--brand);
+  width: 15px;
+  height: 15px;
+}
+.wordGoal {
+  padding: 14px 26px 0;
+}
+.wordGoalRow button {
+  padding-inline: 0;
+}
+.wordGoalRow button:hover:not(:disabled) {
+  background: none;
+}
+.wordTarget {
+  gap: 9px;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 400;
+}
+.wordTarget b {
+  font-size: 15px;
+  color: var(--brand);
+}
+.wordTarget i {
+  order: 1;
+}
+.wordTarget svg,
+.wordGoalRow .link svg {
+  width: 15px;
+  height: 15px;
+}
+.wordGoalRow .link {
+  font-size: 13px;
+  gap: 3px;
+}
+.wordGoal progress {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  appearance: none;
+  height: 6px;
+  border: 0;
+  background: var(--mint);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.wordGoal progress::-webkit-progress-bar {
+  background: #eaf0e9;
+}
+.wordGoal progress::-webkit-progress-value {
+  background: #298164;
+  border-radius: 4px;
+}
+.wordBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px 27px;
+  text-align: center;
+  position: relative;
+  min-height: 344px;
+}
+.wordMeta {
+  width: 100%;
+  min-height: 32px;
+  flex-shrink: 0;
+}
+.wordMeta > span {
+  padding: 5px 11px;
+  background: #f0f5ef;
+  border-radius: 20px;
+  color: #4c685c;
+  font-size: 12px;
+}
+.wordFocus {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 158px;
+  gap: 10px;
+  padding: 16px 0 20px;
+}
+.wordEnglish {
+  font:
+    600 clamp(38px, 4.25vw, 60px) / 1.1 Georgia,
+    Cambria,
+    serif;
+  letter-spacing: -1.6px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.wordIpa {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #647a6e;
+  font:
+    18px 'Segoe UI',
+    sans-serif;
+}
+.wordIpa button {
+  background: #e7f3eb;
+  border-radius: 100%;
+  color: var(--brand);
+  width: 36px;
+  height: 36px;
+}
+.wordNote {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.wordMeaning {
+  font-size: 20px;
+  line-height: 1.6;
+  max-width: 92%;
+  overflow-wrap: anywhere;
+}
+.wordExample {
+  background: #f1f6ef;
+  border-radius: 15px;
+  padding: 15px 20px;
+  text-align: left;
+  width: 100%;
+}
+.wordExample:empty {
+  display: none;
+}
+.wordExampleLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.wordExampleLine b {
+  color: #a64b23;
+}
+.wordExample p,
+.wordExample small {
+  font-size: 14px;
+  color: #586f64;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.wordExample small {
+  font-size: 12px;
+  display: block;
+  margin-top: 7px;
+}
+.wordExample .wordTip {
+  border-top: 1px solid #dde8df;
+  padding-top: 7px;
+  margin-top: 7px;
+}
+.wordExampleTools {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+.wordFoot {
+  border-top: 1px solid var(--edge);
+  padding: 18px 27px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.wordFoot small {
+  font-size: 12px;
+}
+#wordFlip {
+  width: min(320px, 100%);
+  padding: 13px;
+}
+.wordMarks {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.wordMarks button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wordMarks button b {
+  font-size: 15px;
+  font-weight: 650;
+}
+.wordMarks button[data-rate='again'] {
+  color: #a14828;
+  border-color: #efdbcc;
+}
+.wordMarks button[data-rate='good'] {
+  color: white;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.wordMarks button[data-rate='good']:hover {
+  background: var(--dark);
+}
+.wordMarks button[data-rate='good'] small {
+  color: #d3eae1;
+}
+.wordSpell {
+  display: flex;
+  gap: 10px;
+  width: min(430px, 100%);
+  margin-top: 12px;
+}
+.wordSpell input,
+.wordSearchTools input,
+.wordSearchTools select {
+  border-radius: 10px;
+  border: 1px solid #cbdad0;
+  min-width: 0;
+  padding: 11px 14px;
+  flex: 1;
+  background: #fff;
+}
+.wordListen {
+  border-radius: 50%;
+  width: 72px;
+  height: 72px;
+  background: var(--brand);
+  color: #fff;
+}
+.wordListen svg {
+  width: 30px;
+  height: 30px;
+}
+.wordFeedback {
+  color: var(--brand);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.wordFeedback.miss {
+  color: #aa492c;
+}
+.wordDesk[data-mode='list'] .wordBody {
+  justify-content: start;
+  align-items: stretch;
+}
+.wordSearchTools {
+  display: flex;
+  gap: 8px;
+}
+.wordSearchTools select {
+  flex: none;
+  font-size: 14px;
+}
+.wordResult {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid #eef1eb;
+}
+.wordResultText {
+  display: grid;
+  grid-template-columns: minmax(110px, 30%) 1fr;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wordResultText b {
+  font-size: 16px;
+}
+.wordResultText span {
+  color: #50675d;
+  font-size: 13px;
+  font-weight: 400;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wordDesk[data-mode='list'] .wordFoot {
+  flex-direction: row;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--sub);
+}
+@media (max-height: 770px) and (min-width: 801px) {
+  .wordArt {
+    aspect-ratio: 360/110;
+    object-position: 50% 53%;
+  }
+  .wordDeck {
+    padding-block: 8px;
+  }
+  .wordShelf .inset {
+    padding-block: 14px;
+  }
+  .wordBody {
+    min-height: 292px;
+    padding-block: 12px;
+  }
+  .wordTab {
+    padding-block: 17px;
+  }
+  .wordFoot {
+    padding-block: 14px;
+  }
+  .wordFocus {
+    min-height: 142px;
+    padding-block: 10px;
+  }
+}
+@media (max-width: 990px) {
+  .wordShelf .inset {
+    padding-inline: 14px;
+  }
+  .wordDeck {
+    gap: 8px;
+  }
+  .wordDeckLabel small {
+    font-size: 11px;
+  }
+  .wordBar {
+    padding: 0 18px;
+  }
+  .wordTabs {
+    gap: 16px;
+  }
+}
+@media (max-width: 800px) {
+  #vocabulary .wordShelf {
+    display: block;
+  }
+  .wordArt,
+  .wordShelf .inset > .between,
+  .wordDeckNo,
+  .wordDeckLabel small {
+    display: none;
+  }
+  .wordDecks {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    margin: 0;
+  }
+  .wordDeck {
+    padding: 7px 1px;
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 0;
+  }
+  .wordDeckLabel strong {
+    font-size: 13px;
+  }
+  .wordDeckCount {
+    font-size: 11px;
+  }
+  .wordShelf .inset {
+    padding: 10px;
+  }
+  .wordShelfStats {
+    margin-top: 7px;
+    padding-top: 5px;
+  }
+  .wordStat {
+    flex-direction: row;
+    gap: 7px;
+    padding: 1px;
+  }
+  .wordStat b {
+    font-size: 15px;
+  }
+  .wordStat span {
+    font-size: 12px;
+  }
+  .wordBody {
+    min-height: 280px;
+    padding: 14px 15px;
+  }
+  .wordGoal {
+    padding: 10px 15px 0;
+  }
+  .wordBar {
+    padding: 0 15px;
+    gap: 8px;
+  }
+  .wordTab {
+    font-size: 14px;
+    padding: 14px 0;
+  }
+  .wordAuto {
+    font-size: 12px;
+  }
+  .wordFoot {
+    padding: 14px 16px;
+  }
+  .wordMarks {
+    gap: 7px;
+  }
+  .wordResultText {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .wordMeaning {
+    font-size: 17px;
+  }
+  .wordExampleLine {
+    font-size: 15px;
+  }
+  .wordExample {
+    padding: 11px 13px;
+  }
+  .wordSearchTools input,
+  .wordSearchTools select {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 400px) {
+  .wordTabs {
+    gap: 10px;
+  }
+  .wordTab {
+    font-size: 13px;
+  }
+  .wordAuto input {
+    width: 13px;
+    height: 13px;
+  }
+  .wordGoalRow button {
+    font-size: 12px;
+  }
+  .wordMarks .border {
+    padding: 8px 3px;
+  }
+}

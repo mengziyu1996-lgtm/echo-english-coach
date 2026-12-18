@@ -28,7 +28,7 @@ function newRound() {
   return { known: new Set(), retry: new Set(), current: null };
 }
 
-export function initReview({ root }) {
+export function initReview({ root, progress }) {
   const shelf = node('aside', 'card shelf');
   const desk = node('section', 'card desk');
   const library = node('div', 'bookRows');
@@ -99,6 +99,7 @@ export function initReview({ root }) {
   }
 
   function grade(known) {
+    progress.record('review');
     const r = round();
     r.known.delete(r.current);
     r.retry.delete(r.current);

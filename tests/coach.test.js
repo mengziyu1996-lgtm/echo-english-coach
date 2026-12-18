@@ -12,6 +12,7 @@ const local = (opts) =>
     tools: { codex: 'codex.exe', agy: 'agy.exe', claude: 'claude.exe' },
     models: {},
     probe: async () => quotas(),
+    local: { inspect: async () => ({ models: [], status: 'missing' }) },
     run: async () => answer,
     ...opts,
   });

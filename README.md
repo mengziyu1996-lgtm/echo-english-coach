@@ -1,0 +1,100 @@
+# Echo · 英语陪练
+
+[下载 Windows x64 版和完整资源包](https://github.com/mengziyu1996-lgtm/echo-english-coach/releases/latest)
+
+在发布页的 **Assets** 下选择 `Echo.exe`，即可使用自带听力材料的桌面版。`Echo-English.zip` 还包含源码、连续听力 MP3 和 B1 试听。GitHub 自动生成的 Source code 压缩包只提供源码及其内置资源。
+
+双击 **Echo.exe**，或桌面上的 **Echo 英语陪练.exe**。启动后默认进入听力，点击播放就能练。用完直接关窗口。桌面版在自己的窗口内运行，通过进程间管道调用本机 SDK，无需另开浏览器、终端或本地服务器。
+
+## 选择练习
+
+| 顶部入口 | 练法 |
+| --- | --- |
+| 听力 | 先听大意，再逐句听写。内置 30 段材料，也可让 AI 出新题。 |
+| 对话 | 选场景和难度，用英语接话。需要时看提示、听朗读或复盘表达。 |
+| 阅读 | 阅读分级短文，听读、查看短语释义，答题后对照原文。 |
+| 写作 | 选写作题或自定题目，提交自己的英文，查看修改建议和改写。 |
+| Gemini Live | 选择「情景对话」或「听力问答」，实时接话，随时打断、静音或显示字幕。 |
+| 复习本 | 点句子旁的书签收藏，用闪卡回想并跟读。 |
+
+适用于 64 位 Windows，使用 .NET Framework 4.8 和 Microsoft Edge WebView2 运行环境。智能功能还需 Node.js 22.14 或更新版本，推荐 24。桌面版已包含程序和音频，单独复制 EXE 即可，无需安装 npm 依赖。内置听力、阅读和本地复习可离线使用。AI 出题、智能对话、批改、复盘、部分额度查询和 Live 需要联网。
+
+## 听力优先
+
+每个难度有 6 段材料，覆盖咖啡馆、周会、周末、酒店、面试和日常话题。30 段材料分成 87 句，使用 Kokoro 离线合成的 6 种英美英语声线。内置音频、答题、听写和原文对照都可离线使用，无需麦克风、模型登录和 API 密钥。
+
+1. **第一遍听大意。** 保持 1.0×，听完整段后选一个答案。解析会提示关键短语，左边标出待复听的题。最后一题之后可查看本组结果。
+2. **第二遍听细节。** 切换到「逐句听写」，每次只听一句。按回车核对，读不清的地方可以打开单句循环，或调到 0.8×。差异对照会忽略大小写和句末标点，支持部分缩写和数字。它按英文词序比对，不判断同义改写。
+3. **最后对照。** 点「查看原文」，可以只听某一句，单独显示译文，或把句子加入复习本。再关掉原文，恢复原速重听。
+
+本组结果和听写草稿只保留在当前页面中。内置题练完后，可点「AI 出新题」让当前调度入口按场景和难度生成一题。系统会发送场景、难度和最近最多 5 个材料首句以减少重复，不会发送听写草稿。新题使用系统英语语音朗读，音色和发音依系统而定。出题会使用相应模型额度，重复播放无需重新出题。
+
+另附的 **Echo-Listening.mp3** 是约 7 分钟的连续听力，从 A1 逐渐到 C1，各等级内按页面场景顺序排列。A1 从 0:00 开始，A2 从 0:41 开始，B1 从 1:49 开始，B2 从 3:18 开始，C1 从 5:08 开始。
+
+## 使用 Gemini Live
+
+1. 直接点顶部「Gemini Live」。也可以在「对话」中输入 `/live`，已配置密钥时会直接发起语音连接。需要听力练习时，选「听力问答」。教练先读一段英文再提问，可以用中文或英文回答，或者说 “Could you repeat that?”。选「情景对话」可以继续当前场景的对话。
+2. [Gemini Live API](https://aistudio.google.com/docs/live-api) 使用单独的 Google API 项目额度。请先检查项目[用量和价格](https://aistudio.google.com/docs/pricing)。在窗口中临时输入 [Google AI Studio 密钥](https://aistudio.google.com/apikey)，点「开始实时对练」并允许使用麦克风。Echo 将密钥发到 Google 换取一次性令牌，应用不会把输入的密钥保存到磁盘。建议使用耳机。
+3. 结束后点「对话复盘」，文字模型会根据转写给出更自然的表达、中文解释和追问。转写可能有误，无法据此准确评判发音。没有 Live 密钥也能在「对话」中逐轮练习，打开自动朗读听回复，使用麦克风听写或英文输入模式下的 Win + H 输入。
+
+想免去每次输入，可在系统中设置用户环境变量 `ECHO_LIVE_KEY`，重新打开程序。已有 `GEMINI_API_KEY` 时也可直接使用。默认模型为 `gemini-live-1`，可用 `ECHO_LIVE_MODEL` 指定支持 BidiGenerateContent 和音频输出的模型。桌面版读取进程环境变量，只有开发用命令行入口会自动读取 .env。完整包内的 Live.cmd 也可打开语音模块。
+
+## 三个文字入口
+
+点击右上角的「自动调度」查看各入口上次返回的状态、切换为指定入口，或手动刷新。打开听力页不会调用模型。
+
+| 入口 | Echo 使用的命令 | 能看到的状态 |
+| --- | --- | --- |
+| Codex | [codex exec](https://learn.chatgpt.com/docs/non-interactive-mode) | 通过 [App Server](https://learn.chatgpt.com/docs/app-server) 读取账号实际提供的额度周期。登录可用 `codex login`。 |
+| Claude Code | [claude -p](https://code.claude.com/docs/en/cli-reference) | 用 `claude auth status` 查看是否登录。该命令未给出剩余百分比，遇到用量错误就暂时跳过。登录可用 `claude auth login`。 |
+| Gemini | 独立 `gemini` 或 [Antigravity CLI 的 agy](https://antigravity.google/docs/cli/headless/) | 使用 agy 时仅取 `agy usage --json` 返回的 Gemini 组。使用旧版 gemini 时仅检测安装状态。 |
+
+Google 已经[停止旧版 Gemini CLI 的个人 Google 登录](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals)。当前电脑的 Google 入口实测为 `agy`。Claude 固定走独立 Claude Code。需要 Google 登录时运行 `agy login`，用 `agy models` 检查可选模型。模型名变更时可用环境变量 `ECHO_GEMINI_MODEL`。
+
+默认优先检测独立 gemini，其次是 agy。可用环境变量 `ECHO_GOOGLE_CLI=agy` 或 `ECHO_GOOGLE_CLI=gemini` 固定命令。旧版需要仍受支持的登录或 API 配置和支持 `--admin-policy` 的 CLI，只做过模拟测试。Windows 手动指定路径时，Codex、Claude、agy 请指向实际的 .exe，旧版 Gemini 可指向 JavaScript 入口文件，不要填 .cmd 或 .ps1。
+
+### 自动调度如何工作
+
+- 每次只向一个入口提交对话。对可读额度，按最紧张的周期计算优先级。已登录但无余额数据的入口按中等优先级参与。对最近五次成功用过的入口降低优先级，减少集中消耗。未知状态的入口排在最后。
+- 每 90 秒按需更新，遇到已知重置时间会提前更新。缺失、确认未登录、余量为零、处于冷却期的入口会被跳过。限流后暂停该入口五分钟。自动模式下超时、请求失败或回复无法解析时，会将同样的上下文交给下一个可用入口。每个入口最多尝试一次。已发出的请求可能仍计入额度。
+- 手动指定时不切换。如对话涉及工作信息，先选允许使用的服务。现有 CLI 的登录、组织策略和账单设置决定用量归属。Echo 不读取登录令牌，不主动登录或切换账号。Google 的实时音频使用单独的 API 项目额度。
+
+## 开发和 SDK
+
+在克隆后的仓库根目录或完整包的 `echo` 目录内运行 `.\desktop\build.ps1` 可生成上一级目录的 Echo.exe。构建脚本下载指定版本的 Microsoft WebView2 SDK 并核对 SHA-256。正式版不包含 Smoke.cs 测试入口。以下命令用于开发，web、listen 和 live 会启动独立的本地网页版。
+
+在包含 `package.json` 的目录打开终端，执行下列命令之一。
+
+```powershell
+node cli.js doctor
+node cli.js listen
+node cli.js chat
+node cli.js web
+node cli.js live
+node cli.js ask "Could I get a coffee to go?"
+node --test
+```
+
+终端对话支持 `/scene meeting`、`/level B2`、`/use auto`、`/use codex`、`/use claude`、`/use gemini`、`/quota`、`/hint`、`/live`、`/review`、`/reset` 和 `/quit`。从终端打开 Live 后，在浏览器里继续和复盘。网页的新对话不会写回终端。
+
+可以在 Node.js 的 ES 模块中直接使用本地 SDK。会话历史由调用方传入，方便跨入口保持上下文。只有命令行入口自动加载同目录的 .env。
+
+```js
+import { createCoach, first } from './src/index.js';
+
+const coach = createCoach();
+const exercise = await coach.ask({ mode: 'listen', scene: 'hotel', level: 'A2', route: 'auto' });
+console.log(exercise.lines, exercise.question, exercise.options, exercise.answer, exercise.why);
+const dialog = [first('cafe'), { role: 'user', text: 'Can I get a latte?' }];
+const answer = await coach.ask({ scene: 'cafe', level: 'B1', route: 'auto', dialog });
+console.log(answer.provider, answer.text, answer.tip);
+dialog.push({ role: 'coach', text: answer.text });
+const review = await coach.ask({ mode: 'review', scene: 'cafe', dialog });
+console.log(review.summary, review.items, review.drill);
+```
+
+## 数据和故障排查
+
+Echo 的对话保留在当前窗口内，刷新页面会清空。文字请求最多携带最近 24 条消息，每条截取最后 1500 个字符。Live 最多带入最近 8 条和练习要求，音频从窗口直连 Google。结束通话不会自动请求复盘。点复盘或继续发送文字后，转写会交给当时选中的文字服务。各 CLI 和在线服务可能按各自设置保存历史或诊断日志。
+
+桌面版的本地复习数据保存在 %LOCALAPPDATA%\EchoEnglish\profile，内置资源释放到同目录的 app 子目录。关闭窗口会结束程序启动的后台进程。请保留 profile 文件夹以保留收藏。开发用网页版的存储与桌面版独立。连接失败可以在完整包的 echo 目录运行 `node cli.js doctor`，核对本机登录、实际命令和网络。Live 失败时请检查 API 项目权限、地区、模型、麦克风权限及是否允许访问 generativelanguage.googleapis.com。

@@ -1,0 +1,96 @@
+#if ECHO_TEST
+using System;
+using System.Drawing;
+using System.IO;
+using System.Threading.Tasks;
+using Microsoft.Web.WebView2.Core;
+
+// Runs only when built with -TestApp. No real voice input or model requests.
+internal sealed partial class EchoWindow
+{
+    void Log(string text){File.AppendAllText(Path.Combine(Program.Data,"result.txt"),text+"\r\n");}
+    async Task Take(CoreWebView2 core,string name){
+        await Task.Delay(380);
+        using(var file=File.Create(Path.Combine(Program.Data,name+".png")))
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);
+    }
+    async Task Expect(CoreWebView2 core,string js,int attempts){
+        for(int n=0;n<attempts;n++){
+            if(await core.ExecuteScriptAsync("Boolean("+js+")")=="true")return;
+            await Task.Delay(180);
+        }
+        throw new InvalidOperationException("Check failed: "+js);
+    }
+    void HookTests(CoreWebView2 core){
+        core.IsMuted=true;
+        core.NavigationCompleted+=async (s,e)=>{
+            bool failed=false;
+            try{
+                Log("Navigated "+e.IsSuccess+" "+core.Source);
+                await Expect(core,@"document.querySelectorAll('.choice').length===3",35);
+                await Expect(core,@"document.querySelector('#position').textContent.includes(':')",20);
+                await Take(core,"listening");
+                await core.ExecuteScriptAsync(@"document.querySelector('#play').click()");
+                await Expect(core,@"document.querySelectorAll('.passed').length>3",32);
+                await core.ExecuteScriptAsync(@"document.querySelector('#play').click()");
+                Log("MP3 playback passed");
+                foreach(var page in new[]{"reading","writing","reviewBook","conversation","studio"}){
+                    await core.ExecuteScriptAsync("document.querySelector('[data-view="+page+"]').click()");
+                    await Expect(core,"document.querySelector('#"+page+"').offsetWidth>0 && document.querySelector('#"+page+"').innerText.length>24",10);
+                    await Take(core,page);
+                    Log(page+" loaded");
+                }
+                await Expect(core,@"navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioWorkletNode && window.isSecureContext",5);
+                Log("Secure microphone and worklet APIs available");
+                await core.ExecuteScriptAsync(@"document.querySelector('#router').click()");
+                await Expect(core,@"document.querySelectorAll('.route').length===4",90);
+                await Take(core,"quota");
+                Log(await core.ExecuteScriptAsync(@"document.querySelector('#content').innerText"));
+                // Exercise the real worklet and playback inside the packaged WebView2.
+                // Both media input and the remote service are synthetic.
+                await core.ExecuteScriptAsync(@"document.querySelector('#close').click();
+                  window.audioTest='starting';
+                  (async()=>{
+                    const {createLive}=await import('/live.js');
+                    const ctx=new AudioContext(), dest=ctx.createMediaStreamDestination();
+                    const osc=ctx.createOscillator();osc.connect(dest);osc.start();
+                    navigator.mediaDevices.getUserMedia=async()=>dest.stream;
+                    let received=false, played=false, sent=false;
+                    window.WebSocket=class {
+                      static OPEN=1;
+                      constructor(){this.readyState=1; setTimeout(()=>this.onopen?.(),1);}
+                      send(line){
+                        const m=JSON.parse(line);
+                        if(m.setup)this.reply({setupComplete:{}});
+                        if(m.realtimeInput?.text)this.reply({serverContent:{outputTranscription:{text:'Ready'}}});
+                        const audio=m.realtimeInput?.audio;
+                        if(!sent && audio?.data && atob(audio.data).length===1280){
+                          sent=true;
+                          this.reply({serverContent:{modelTurn:{parts:[{inlineData:{data:audio.data,mimeType:'audio/pcm;rate=24000'}}]}}});
+                        }
+                      }
+                      reply(data){setTimeout(()=>this.onmessage?.({data:JSON.stringify(data)}),1);}
+                      close(){this.readyState=3;}
+                    };
+                    const call=createLive({
+                      getToken:async()=>({token:'test',model:'mock'}),instruction:'test',opening:'go',
+                      onLevel:()=>{}, onText:(_,t)=>{received=t==='Ready';},
+                      onState:s=>{if(s==='speaking'){played=true;setTimeout(()=>{call.mute(true);call.stop();},60);}},
+                      onEnd:r=>{osc.stop();ctx.close(); window.audioTest=r||(received&&played&&sent?'pass':'fail');}
+                    });
+                    await call.start();
+                  })().catch(e=>window.audioTest=String(e));");
+                await Expect(core,"window.audioTest!=='starting'",40);
+                Log("WebView2 simulated Live: "+await core.ExecuteScriptAsync(@"window.audioTest"));
+                await Expect(core,"window.audioTest==='pass'",1);
+                Log("PASS");
+            }catch(Exception ex){
+                Log(ex.ToString());
+                failed=true;
+            }
+            if(failed)await Take(core,"failed");
+            Close();
+        };
+    }
+}
+#endif

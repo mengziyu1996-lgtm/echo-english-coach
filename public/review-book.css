@@ -1,0 +1,311 @@
+#reviewBook .shelf,
+#reviewBook .desk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+#reviewBook .desk {
+  min-height: clamp(535px, calc(100dvh - 176px), 700px);
+}
+#reviewBook h1 {
+  font-size: 20px;
+}
+#reviewBook .bookTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 19px 18px 12px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #f2f5ef;
+}
+#reviewBook .bookTabs button {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  gap: 5px;
+  color: var(--sub);
+}
+#reviewBook .bookTabs button[aria-pressed='true'] {
+  background: white;
+  color: var(--brand);
+  box-shadow: 0 1px 4px #2142371f;
+}
+#reviewBook .bookTabs span {
+  font-size: 12px;
+  font-weight: 600;
+}
+#reviewBook .bookNote,
+#reviewBook .bookHint {
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.7;
+}
+#reviewBook .bookNote {
+  margin: 0 24px 13px;
+}
+#reviewBook .bookRows {
+  position: relative;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d2ded4 transparent;
+  flex: 1 0 0;
+  margin: 0 9px 14px;
+  padding: 4px 6px;
+}
+#reviewBook .bookRow {
+  display: flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  padding-right: 7px;
+}
+#reviewBook .bookRow + .bookRow {
+  margin-top: 5px;
+}
+#reviewBook .bookRow.current {
+  background: #eaf5ed;
+  border-color: #d6eadd;
+}
+#reviewBook .bookOpen {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px;
+}
+#reviewBook .bookNo {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#reviewBook .bookOpen strong {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#reviewBook .bookOpen small {
+  display: block;
+  margin-top: 3px;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+#reviewBook .bookOpen b {
+  margin-right: 9px;
+  color: var(--brand);
+  font-weight: 600;
+}
+#reviewBook .bookOpen b.again {
+  color: #9f4c29;
+}
+#reviewBook .bookStage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  padding: 24px 30px;
+}
+#reviewBook progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  background: var(--mint);
+  border: 0;
+  border-radius: 6px;
+  accent-color: var(--brand);
+}
+#reviewBook progress::-webkit-progress-bar {
+  background: var(--mint);
+}
+#reviewBook progress::-webkit-progress-value {
+  background: var(--brand);
+  border-radius: 6px;
+  transition: width 0.25s;
+}
+#reviewBook .bookCard,
+#reviewBook .bookContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex: 1;
+}
+#reviewBook .bookCard {
+  position: relative;
+  padding: 14px 18px 35px;
+  background: #edf6ef;
+  border-radius: 19px;
+  text-align: center;
+  box-shadow:
+    0 12px 0 -6px #d3e8d9,
+    0 23px 0 -12px #f0f5ee;
+}
+#reviewBook .bookMeta {
+  width: 100%;
+  padding-left: 5px;
+  color: #4b705e;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#reviewBook .bookContent {
+  width: 100%;
+  max-width: 545px;
+}
+#reviewBook .bookText {
+  font:
+    600 clamp(23px, 2.4vw, 32px) / 1.35 'Segoe UI',
+    Arial,
+    sans-serif;
+  color: var(--dark);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  letter-spacing: -0.45px;
+}
+#reviewBook .bookText.long {
+  font-size: 19px;
+  letter-spacing: 0;
+  line-height: 1.55;
+}
+#reviewBook .bookMeaning {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #466858;
+  overflow-wrap: anywhere;
+}
+#reviewBook .bookPlay,
+#reviewBook .bookDone {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 6px;
+  padding: 0;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px #15453522;
+}
+#reviewBook .bookPlay svg {
+  width: 26px;
+  height: 26px;
+}
+#reviewBook .bookDone {
+  font-size: 28px;
+  color: white;
+  background: var(--brand);
+}
+#reviewBook .bookActions,
+#reviewBook .bookReport {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+#reviewBook .bookActions {
+  margin-top: 10px;
+}
+#reviewBook .bookActions button {
+  min-width: 128px;
+  border-radius: 12px;
+}
+#reviewBook .bookReport {
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+#reviewBook .bookReport strong {
+  font-weight: 600;
+  color: var(--brand);
+}
+#reviewBook .bookReport span {
+  color: #98552f;
+}
+@media (min-width: 801px) and (max-height: 790px) {
+  #reviewBook .desk {
+    min-height: clamp(480px, calc(100dvh - 124px), 650px);
+  }
+  #reviewBook .bookStage {
+    gap: 16px;
+    padding: 19px 26px;
+  }
+  #reviewBook .bookOpen {
+    padding-block: 7px;
+  }
+  #reviewBook .bookOpen strong {
+    font-size: 14px;
+    line-height: 1.32;
+  }
+  #reviewBook .bookRow + .bookRow {
+    margin-top: 3px;
+  }
+}
+@media (min-width: 801px) and (max-width: 990px) {
+  #reviewBook .bookTabs i {
+    display: none;
+  }
+  #reviewBook .bookTabs {
+    margin-inline: 10px;
+  }
+  #reviewBook .bookNo {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  #reviewBook .desk {
+    min-height: 0;
+    order: -1;
+  }
+  #reviewBook .bookRows {
+    flex: auto;
+    max-height: 315px;
+  }
+  #reviewBook .bookStage {
+    padding: 14px;
+    gap: 15px;
+  }
+  #reviewBook .bookCard {
+    min-height: 245px;
+    padding: 8px 13px 24px;
+    gap: 4px;
+  }
+  #reviewBook .bookPlay {
+    width: 46px;
+    height: 46px;
+    margin: 0;
+  }
+  #reviewBook .bookPlay svg {
+    width: 21px;
+    height: 21px;
+  }
+  #reviewBook .bookContent {
+    gap: 10px;
+  }
+  #reviewBook .bookActions button {
+    min-width: min(112px, 38vw);
+  }
+  #reviewBook .bookTabs {
+    margin: 13px 15px 9px;
+  }
+  #reviewBook .bookNote {
+    margin: 0 18px 6px;
+  }
+  #reviewBook .bookOpen {
+    padding-block: 9px;
+  }
+  #reviewBook .bookReport {
+    font-size: 12px;
+    gap: 8px;
+  }
+  #reviewBook .foot button {
+    padding-inline: 5px;
+  }
+}

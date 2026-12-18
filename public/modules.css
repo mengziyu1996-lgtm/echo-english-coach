@@ -1,0 +1,345 @@
+header .switcher {
+  position: static;
+  transform: none;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+}
+header .switcher button,
+header .switcher #notebook {
+  padding: 10px 15px;
+  font-size: 14px;
+  gap: 7px;
+  border-radius: 20px;
+}
+header .switcher [aria-pressed='true'],
+header .switcher #notebook[aria-pressed='true'] {
+  color: #124f41;
+  background: #e4f3eb;
+  box-shadow: none;
+}
+header .switcher button:hover:not(:disabled) {
+  color: var(--brand);
+  background: #edf5ed;
+}
+header .switcher [data-view='studio'] i {
+  color: #b7532d;
+}
+header #notebook #count {
+  font-size: 11px;
+  min-width: 17px;
+}
+#studioArt {
+  aspect-ratio: 360/170;
+  overflow: hidden;
+}
+#studioArt svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#studio .inset h2 {
+  margin-bottom: 18px;
+}
+#studio aside label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: #4f675e;
+}
+#studio select,
+#liveKey {
+  display: block;
+  width: 100%;
+  background: white;
+  border: 1px solid #d5dfd8;
+  border-radius: 11px;
+  padding: 11px 12px;
+  margin-top: 7px;
+  color: var(--dark);
+  font-size: 15px;
+  font-weight: 500;
+}
+#studio .liveNote {
+  font-size: 13px;
+  color: #62766b;
+  line-height: 1.8;
+}
+#liveFocus {
+  margin-top: 8px;
+}
+#studio .studioMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.studioHead {
+  padding: 19px 28px;
+  border-bottom: 1px solid var(--edge);
+}
+.studioHead h1 {
+  font-size: 22px;
+  letter-spacing: -0.55px;
+}
+#linkState {
+  border-radius: 18px;
+  background: #eff3ee;
+  color: #506759;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.connected #linkState {
+  background: #e4f4e6;
+  color: #1e6a48;
+}
+.studioBody {
+  text-align: center;
+  padding: 26px 30px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+#studio.connection .studioBody {
+  padding-top: 30px;
+}
+#studio #aura {
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 37% 24%, #5f9a80, #125945 66%, #083a34);
+  box-shadow:
+    inset 0 0 18px #ffffff30,
+    0 0 0 10px #ecf6ee,
+    0 0 0 20px #f7faf6;
+  display: grid;
+  place-items: center;
+  margin: 18px 0 38px;
+}
+#studio #bars {
+  height: 74px;
+  gap: 4px;
+}
+#studio #bars span {
+  width: 4px;
+  border-radius: 6px;
+  background: #fcf9eb;
+  transition: transform 0.085s;
+}
+#studio #bars span:nth-child(9),
+#studio #bars span:nth-child(10) {
+  background: #ffc191;
+}
+#liveHeadline {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+#studio #liveSub {
+  font-size: 14px;
+}
+#liveSetup {
+  margin: 19px auto 0;
+  width: min(400px, 100%);
+}
+#keyPrompt {
+  font-size: 13px;
+  color: var(--sub);
+  text-align: left;
+}
+#keyPrompt a {
+  color: var(--brand);
+  text-decoration: none;
+}
+#keyPrompt a:hover {
+  text-decoration: underline;
+}
+#liveKey::placeholder {
+  font-size: 14px;
+}
+#startLive {
+  margin: 15px 0 10px;
+  width: 100%;
+  padding: 13px 22px;
+  font-size: 16px;
+}
+#liveSetup .liveNote {
+  font-size: 12px;
+  text-align: left;
+}
+#studioError {
+  margin: 10px 0;
+  color: #993e28;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#studio #call {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 20px;
+  background: transparent;
+  padding: 5px;
+}
+#studio #call .calling {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 19px;
+}
+.studioFoot {
+  padding: 14px 24px;
+  border-top: 1px solid var(--edge);
+}
+#captions {
+  max-height: 210px;
+  overflow: auto;
+  padding: 12px 27px;
+  border-top: 1px solid var(--edge);
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+#captions .caption {
+  margin-bottom: 9px;
+}
+#captions .caption.user {
+  color: var(--brand);
+  text-align: right;
+}
+@media (max-height: 790px) and (min-width: 801px) {
+  #studio #aura {
+    width: 126px;
+    height: 126px;
+    margin-bottom: 30px;
+    box-shadow:
+      0 0 0 8px #e9f5ec,
+      0 0 0 15px #f6f9f5;
+  }
+  #studioArt {
+    aspect-ratio: 360/145;
+  }
+  #studio .inset {
+    padding: 19px 24px;
+  }
+  .studioHead {
+    padding-block: 14px;
+  }
+  .studioBody {
+    padding-block: 14px;
+  }
+  #liveSetup {
+    margin-top: 15px;
+  }
+  #studio .studioFoot {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 1110px) {
+  header .brand span {
+    display: none;
+  }
+  header .switcher button,
+  header .switcher #notebook {
+    padding: 9px 11px;
+  }
+}
+@media (max-width: 975px) {
+  header .switcher i {
+    display: none;
+  }
+  header .switcher {
+    gap: 0;
+  }
+  header .switcher #count {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  nav.wrap {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    height: auto;
+    padding: 8px 0 2px;
+    gap: 4px;
+  }
+  header .brand span {
+    display: block;
+  }
+  header .switcher {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-content: space-between;
+    width: 100%;
+    padding: 2px 0 8px;
+  }
+  header .switcher button,
+  header .switcher #notebook {
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+  header #router #routeName {
+    font-size: 13px;
+  }
+  header #router {
+    gap: 7px;
+  }
+}
+@media (max-width: 800px) {
+  #studio aside.card {
+    display: block;
+  }
+  #studio #studioArt,
+  #studio .inset h2 {
+    display: none;
+  }
+  #studio .inset {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  #studio .inset label {
+    min-width: 0;
+    margin: 0;
+  }
+  #studio #liveFocus {
+    grid-column: 1/-1;
+  }
+  #studio select {
+    font-size: 13px;
+    padding: 9px 4px;
+  }
+  #studio #aura {
+    width: 125px;
+    height: 125px;
+  }
+  .studioBody {
+    padding: 22px 16px 13px;
+  }
+}
+@media (max-width: 530px) {
+  header .switcher button,
+  header .switcher #notebook {
+    padding: 7px 6px;
+    font-size: 13px;
+  }
+  .studioHead {
+    padding: 14px 17px;
+  }
+  .studioHead h1 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 380px) {
+  header .switcher button,
+  header .switcher #notebook {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  header .brand span {
+    display: none;
+  }
+}

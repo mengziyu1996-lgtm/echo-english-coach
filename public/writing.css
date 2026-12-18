@@ -1,0 +1,240 @@
+#writing {
+  align-items: start;
+}
+#writing .card {
+  width: 100%;
+  min-width: 0;
+}
+#writing .writeArt {
+  aspect-ratio: 360/170;
+  overflow: hidden;
+}
+#writing .writeArt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#writing .writeEn {
+  font:
+    italic 18px/1.5 Georgia,
+    serif;
+  color: var(--sub);
+  margin: 2px 0 18px;
+}
+#writing .writeMenu {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  display: grid;
+  gap: 4px;
+}
+#writing .writePick {
+  justify-content: flex-start;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  gap: 12px;
+  font-weight: 500;
+}
+#writing .writePick[aria-pressed='true'] {
+  color: var(--brand);
+  background: var(--mint);
+  border-color: #d6eadd;
+  font-weight: 650;
+}
+#writing .writePick span {
+  font-size: 12px;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+#writing .writePick small {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--sub);
+}
+#writing .writePanel {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+#writing select {
+  background: var(--mint);
+  border: 0;
+  border-radius: 25px;
+  color: var(--brand);
+  font-weight: 600;
+  padding: 7px 12px;
+}
+#writing .writeBody {
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+#writing .writeTask {
+  background: #eaf4ed;
+  padding: 15px 21px 18px;
+  border-radius: 16px;
+}
+#writing .writeTask p {
+  line-height: 1.8;
+  color: #3b574e;
+  margin-top: 4px;
+}
+#writing .writeTask .link {
+  font-size: 13px;
+}
+#writing .writeOpening {
+  margin-top: 12px;
+  border-top: 1px solid #d5e6d9;
+  padding-top: 12px;
+  font-size: 17px;
+}
+#writing input,
+#writing textarea {
+  width: 100%;
+  border: 1px solid #d6e0d6;
+  border-radius: 13px;
+  padding: 12px 15px;
+  display: block;
+  background: #fff;
+}
+#writing input {
+  margin-top: 8px;
+}
+#writing .writeLabel {
+  margin: 23px 0 11px;
+}
+#writing label {
+  font-weight: 600;
+  color: var(--dark);
+}
+#writing .writeCount,
+#writing .writePanel small {
+  color: var(--sub);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#writing textarea {
+  flex: 1 1 auto;
+  resize: vertical;
+  min-height: 226px;
+  height: 226px;
+  font:
+    18px/32px 'Segoe UI',
+    sans-serif;
+  padding: 15px 20px;
+  background: repeating-linear-gradient(transparent 0 31px, #edf0eb 31px 32px) 0 15px;
+}
+#writing textarea:focus {
+  outline: 2px solid #76a894;
+  outline-offset: 2px;
+}
+#writing textarea::placeholder {
+  color: #7c8d85;
+  font-style: italic;
+}
+#writing .writeBar {
+  margin-top: 18px;
+  gap: 10px;
+}
+#writing .writeError,
+#writing .writeStale {
+  margin-top: 12px;
+  color: #98512c;
+  padding: 10px 13px;
+  background: #fff6e9;
+  border-radius: 9px;
+}
+#writing .writeFeedback {
+  border-top: 1px solid var(--edge);
+  padding: 25px 28px;
+  scroll-margin: 16px;
+  overflow-wrap: anywhere;
+}
+#writing .writeFeedback:focus {
+  outline: none;
+}
+#writing .writeSummary {
+  margin: 12px 0 20px;
+}
+#writing .writeEdit {
+  border-left: 3px solid #bcdac8;
+  margin-bottom: 18px;
+  padding: 1px 0 1px 15px;
+}
+#writing .writeBefore {
+  color: #805136;
+  font-size: 16px;
+}
+#writing .writeAfter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--brand);
+  font-size: 17px;
+}
+#writing .writeAfter strong {
+  font-weight: 600;
+  flex: 1;
+}
+#writing .writeWhy {
+  font-size: 14px;
+  color: var(--sub);
+  margin-top: 6px;
+}
+#writing .writePolished {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  font-size: 17px;
+  margin: 10px 0 21px;
+}
+#writing .writeFeedback .writeTask .link {
+  margin: 7px 0 -6px -6px;
+}
+@media (max-width: 800px) {
+  #writing aside.card {
+    display: block;
+    overflow: hidden;
+  }
+  #writing .writeArt,
+  #writing .inset h1,
+  #writing .writeEn {
+    display: none;
+  }
+  #writing .inset {
+    padding: 8px;
+  }
+  #writing .writeMenu {
+    border: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  #writing .writePick {
+    flex: auto;
+    padding: 7px 8px;
+    justify-content: center;
+    font-size: 13px;
+  }
+  #writing .writePick span,
+  #writing .writePick small {
+    display: none;
+  }
+  #writing .writeBody,
+  #writing .writeFeedback {
+    padding: 16px;
+  }
+  #writing .writeTask {
+    padding: 11px 14px 14px;
+  }
+  #writing .writeTask p {
+    font-size: 14px;
+  }
+  #writing textarea {
+    font-size: 16px;
+    padding-inline: 13px;
+  }
+  #writing .writeBar small {
+    font-size: 12px;
+  }
+}

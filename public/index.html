@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' wss://generativelanguage.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Echo · 英语听力</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/listening.css" />
+    <link rel="stylesheet" href="/reading.css" />
+    <link rel="stylesheet" href="/writing.css" />
+    <link rel="stylesheet" href="/review-book.css" />
+    <link rel="stylesheet" href="/modules.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap">
+        <div class="brand"><img src="/logo.svg" alt="" />echo<span>英语陪练</span></div>
+        <div class="switcher" aria-label="练习模式">
+          <button id="hearing" data-view="listening" aria-pressed="true">
+            <i data-i="headphones"></i>听力
+          </button>
+          <button id="speaking" data-view="conversation" aria-pressed="false">
+            <i data-i="mic"></i>对话
+          </button>
+          <button data-view="reading" aria-pressed="false"><i data-i="book"></i>阅读</button>
+          <button data-view="writing" aria-pressed="false"><i data-i="pen"></i>写作</button>
+          <button data-view="studio" aria-pressed="false"><i data-i="wave"></i>Gemini Live</button>
+          <button data-view="reviewBook" id="notebook" aria-pressed="false">
+            <i data-i="mark"></i>复习本<span id="count" hidden></span>
+          </button>
+        </div>
+        <div class="actions">
+          <button id="router" class="border">
+            <i data-i="sliders"></i><span id="routeName">自动调度</span><i data-i="down"></i>
+          </button>
+        </div>
+      </nav>
+    </header>
+    <main class="wrap" id="listening">
+      <aside class="card">
+        <div id="listenArt" aria-hidden="true"></div>
+        <div class="inset">
+          <div class="between">
+            <h1 id="listenTitle"></h1>
+            <label class="select"
+              ><select id="listenLevel" aria-label="听力难度"></select
+              ><i data-i="down"></i
+            ></label>
+          </div>
+          <p id="listenEnglish" lang="en"></p>
+          <div class="between trackTitle">
+            <h3>本组听力</h3>
+            <span id="scores"></span>
+          </div>
+          <div id="playlist" aria-label="听力场景"></div>
+        </div>
+      </aside>
+      <section class="card training">
+        <div class="between trainNav">
+          <div class="trainModes">
+            <button id="quizMode" aria-pressed="true">听力理解</button>
+            <button id="writeMode" aria-pressed="false">逐句听写</button>
+          </div>
+          <button class="link" id="generate"><i data-i="magic"></i><span>AI 出新题</span></button>
+        </div>
+        <div class="trainBody">
+          <div id="player">
+            <div class="between audioMeta">
+              <span id="playerOrigin"></span><span id="position"></span>
+            </div>
+            <div class="audioRow">
+              <button type="button" class="primary" id="play" aria-label="播放">
+                <i data-i="play"></i><i data-i="pause" hidden></i>
+              </button>
+              <div id="waveform" aria-hidden="true"></div>
+            </div>
+            <div class="between audioControls">
+              <div class="actions">
+                <button id="replay" aria-label="从头播放" title="从头播放">
+                  <i data-i="restart"></i>
+                </button>
+                <button id="prevLine" aria-label="上一句" title="上一句"><i data-i="prev"></i></button>
+                <button id="nextLine" aria-label="下一句" title="下一句"><i data-i="next"></i></button>
+              </div>
+              <div class="actions">
+                <button id="repeat" aria-pressed="false"><i data-i="loop"></i>单句循环</button>
+                <label class="select"
+                  ><select id="speed" aria-label="语速">
+                    <option value="0.65">0.65×</option>
+                    <option value="0.8">0.8×</option>
+                    <option value="1" selected>1.0×</option>
+                    <option value="1.15">1.15×</option>
+                    <option value="1.3">1.3×</option></select
+                  ><i data-i="down"></i
+                ></label>
+              </div>
+            </div>
+          </div>
+          <p id="listenError" role="alert" hidden></p>
+          <section id="exercise"></section>
+          <section id="transcript" hidden></section>
+        </div>
+        <div class="foot between">
+          <button id="showScript" class="plain" aria-expanded="false">
+            <i data-i="book"></i><span>查看原文</span>
+          </button>
+          <button id="nextClip" class="primary"><span>下一题</span><i data-i="right"></i></button>
+        </div>
+      </section>
+    </main>
+    <main class="wrap" id="conversation" hidden>
+      <aside class="card">
+        <div id="art"></div>
+        <div class="inset">
+          <div class="between">
+            <h1 id="title"></h1>
+            <button class="link" id="scene"><i data-i="swap"></i>切换场景</button>
+          </div>
+          <p id="english" lang="en"></p>
+          <p id="goal"></p>
+          <section class="phrases">
+            <h3><i data-i="quote"></i>实用表达</h3>
+            <div id="phrases"></div>
+          </section>
+        </div>
+      </aside>
+      <section class="card practice">
+        <div class="panelHead between">
+          <div class="actions">
+            <h2>情景对话</h2>
+            <label class="select"
+              ><select id="level" aria-label="英语难度"></select
+              ><i data-i="down"></i
+            ></label>
+          </div>
+          <button class="primary" id="live"><i data-i="wave"></i><span>Gemini Live</span></button>
+        </div>
+        <div id="talk" role="log" aria-live="polite" aria-label="英语对话"></div>
+        <div id="error" role="alert" hidden></div>
+        <div id="bottom">
+          <section id="hintBox" hidden></section>
+          <div class="between tools">
+            <button class="hint" id="hint"><i data-i="idea"></i>给我提示</button>
+            <label class="toggle">自动朗读<input type="checkbox" id="autoSpeak" /><span></span></label>
+          </div>
+          <form id="form">
+            <button id="mic" type="button" class="icon" title="英语听写" aria-label="英语听写">
+              <i data-i="mic"></i>
+            </button>
+            <textarea
+              rows="1"
+              id="input"
+              placeholder="用英语回复，或输入 /live 开始语音…"
+              maxlength="1500"
+              aria-label="你的回复"
+            ></textarea>
+            <button type="submit" class="send" aria-label="发送" title="发送">
+              <i data-i="arrow"></i>
+            </button>
+          </form>
+        </div>
+        <div class="foot between">
+          <div class="actions">
+            <button class="plain" id="reset"><i data-i="restart"></i>重来</button
+            ><span id="rounds"></span>
+          </div>
+          <button class="link" id="review"><i data-i="check"></i>对话复盘</button>
+        </div>
+      </section>
+    </main>
+    <main class="wrap" id="reading" hidden></main>
+    <main class="wrap" id="writing" hidden></main>
+    <main class="wrap" id="reviewBook" hidden></main>
+    <main class="wrap" id="studio" hidden>
+      <aside class="card">
+        <div id="studioArt"></div>
+        <div class="inset">
+          <h2>语音练习</h2>
+          <label
+            >练习方式<select id="liveMode">
+              <option value="talk">情景对话</option>
+              <option value="listen">听力问答</option>
+            </select></label
+          >
+          <label>场景<select id="liveScene"></select></label>
+          <label>英语难度<select id="liveLevel"></select></label>
+          <p class="liveNote" id="liveFocus"></p>
+        </div>
+      </aside>
+      <section class="card studioMain">
+        <div class="between studioHead">
+          <h1>Gemini Live</h1>
+          <span id="linkState">尚未连接</span>
+        </div>
+        <div class="studioBody">
+          <div id="aura"><div id="bars"></div></div>
+          <h2 id="liveHeadline">开口练习英语</h2>
+          <p class="liveNote" id="liveSub">可以随时打断、追问，或让对方说慢一点。</p>
+          <div id="liveSetup">
+            <div id="keyPrompt">
+              <div class="between">
+                <label for="liveKey">Gemini API 密钥</label>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+                  >在 AI Studio 获取 ↗</a
+                >
+              </div>
+              <input
+                id="liveKey"
+                type="password"
+                autocomplete="off"
+                placeholder="仅供本次连接使用，不保存"
+                maxlength="511"
+              />
+            </div>
+            <button class="primary" id="startLive"><i data-i="mic"></i>开始实时对练</button>
+            <p class="liveNote">
+              使用独立的 Google API 项目额度。开始后会向 Google 发送麦克风音频和最近几轮对话，Echo
+              不录音。
+            </p>
+          </div>
+          <div id="call" hidden>
+            <div class="calling"><strong id="callState"></strong><small id="clock">00:00</small></div>
+            <div class="actions">
+              <button class="border" id="mute">静音</button>
+              <button class="danger" id="hang"><i data-i="phone"></i>结束</button>
+            </div>
+          </div>
+          <p id="studioError" role="alert" hidden></p>
+        </div>
+        <div class="between studioFoot">
+          <button class="plain" id="liveScript" aria-expanded="false">
+            <i data-i="book"></i><span>显示字幕</span>
+          </button>
+          <button class="link" id="reviewLive"><i data-i="check"></i>对话复盘</button>
+        </div>
+        <div id="captions" role="log" hidden></div>
+      </section>
+    </main>
+    <dialog aria-labelledby="dialogTitle">
+      <div class="between">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" class="icon" aria-label="关闭"><i data-i="close"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

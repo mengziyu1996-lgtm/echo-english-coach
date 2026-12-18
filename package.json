@@ -1,0 +1,20 @@
+{
+  "name": "echo-english-coach",
+  "version": "1.1.0",
+  "description": "Local English practice with quota-aware CLI routing and optional Gemini Live",
+  "type": "module",
+  "private": true,
+  "exports": "./src/index.js",
+  "bin": {
+    "echo-coach": "./cli.js"
+  },
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "scripts": {
+    "start": "node cli.js",
+    "chat": "node cli.js chat",
+    "doctor": "node cli.js doctor",
+    "test": "node --test"
+  }
+}

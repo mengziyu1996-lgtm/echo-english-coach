@@ -162,7 +162,7 @@ export function phrase([text, zh]) {
 
 rerender();
 
-export function message({ role, text, zh, provider, fix, tip }, names) {
+export function message({ role, text, zh, provider, model, fix, tip }, names) {
   const mine = role === 'user';
   const el = node('article', 'turn ' + role);
   const body = node('div', 'speech');
@@ -171,7 +171,11 @@ export function message({ role, text, zh, provider, fix, tip }, names) {
     avatar.append(fill(node('i'), 'wave'));
     el.append(avatar);
     const who = node('div', 'speaker', 'Echo');
-    if (provider) who.append(node('small', '', names[provider] || provider));
+    if (provider) {
+      const tag = node('small', '', names[provider] || provider);
+      if (model && model !== '默认模型') tag.append(' · ' + model);
+      who.append(tag);
+    }
     body.append(who);
     if (fix) {
       const note = node('div', 'fix', '换个说法  ' + fix);

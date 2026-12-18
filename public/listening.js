@@ -74,6 +74,7 @@ export function initListening({ api, names, getRoute }) {
           ? names[current.provider] + ' 出题 · 系统朗读'
           : '系统朗读'
         : sourceLabel;
+      $('#playerOrigin').title = current.model || '';
       if ($('#playerOrigin').textContent !== labelText) $('#playerOrigin').textContent = labelText;
       for (let n = 0; n < bars.length; n++)
         bars[n].classList.toggle('passed', n < progress * bars.length);

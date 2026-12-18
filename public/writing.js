@@ -1,3 +1,4 @@
+import { providerLabel } from './models.js';
 import { sceneArt } from './art.js';
 import { levels } from './lessons.js';
 import { node, button, mark, listen, toast } from './ui.js';
@@ -156,7 +157,10 @@ export function initWriting({ root, api, names, getRoute }) {
     feedback.hidden = !result;
     if (!result) return;
     const head = node('div', 'between');
-    head.append(node('h2', '', '写作反馈'), node('small', '', names[result.provider]));
+    head.append(
+      node('h2', '', '写作反馈'),
+      node('small', 'resultModel', providerLabel(names[result.provider], result.model)),
+    );
     const stale = node('p', 'writeStale', '以下反馈对应上一次提交的草稿和难度。');
     stale.hidden = drafts[index].version === version();
     feedback.append(head, stale, node('p', 'writeSummary', result.summary));

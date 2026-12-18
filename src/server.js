@@ -1,12 +1,18 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { createCoach, CoachError } from './index.js';
+import { createCoach, CoachError, validateModelId } from './index.js';
+import { readCatalog } from './catalog.js';
+import { findTools } from './providers.js';
+import { listLiveModels } from './live-models.js';
 
 const assets = new Set([
   'index.html',
   'style.css',
   'app.js',
   'bridge.js',
+  'models.js',
+  'model-id.js',
+  'models.css',
   'modules.css',
   'reading.css',
   'reading.js',
@@ -37,6 +43,36 @@ const harden = {
   'Content-Security-Policy':
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' wss://generativelanguage.googleapis.com; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
 };
+
+// Cache CLI IDs only. Live listings use the supplied project key afresh.
+export function createCatalog(load = () => readCatalog(findTools())) {
+  let pending,
+    cached,
+    expiry = 0;
+  return async (refresh = false) => {
+    if (!refresh && cached && Date.now() < expiry) return cached;
+    pending ||= Promise.resolve()
+      .then(load)
+      .then((data) => {
+        cached = data;
+        expiry = Date.now() + 300000;
+        return data;
+      })
+      .finally(() => {
+        pending = null;
+      });
+    return pending;
+  };
+}
+export function liveOptions(body, key, model) {
+  if (
+    Object.hasOwn(body, 'key') &&
+    (typeof body.key !== 'string' || body.key.length >= 512 || !body.key.trim())
+  )
+    throw new CoachError('invalid', '请输入有效的密钥。');
+  const selected = Object.hasOwn(body, 'model') ? validateModelId('live', body.model) : '';
+  return { key: body.key?.trim() || key, model: selected || model };
+}
 
 export async function mintToken(key, model, request = fetch) {
   if (!key) throw new CoachError('key', '还没有配置 Gemini API 密钥');
@@ -90,6 +126,8 @@ export async function serve({
   key = process.env.ECHO_LIVE_KEY || process.env.GEMINI_API_KEY || '',
   model = process.env.ECHO_LIVE_MODEL || 'gemini-live-1',
   mint = mintToken,
+  catalog = createCatalog(),
+  liveModels = listLiveModels,
 } = {}) {
   let origin,
     busy = false,
@@ -160,17 +198,18 @@ export async function serve({
         return respond(200, { configured: Boolean(key), model, initial });
       }
       if (path === '/api/status') return respond(200, await coach.status(body.refresh === true));
-      if (path === '/api/token') {
+      if (path === '/api/models') return respond(200, await catalog(body.refresh === true));
+      if (path === '/api/token' || path === '/api/liveModels') {
         if (tokenBusy) return respond(429, { error: '正在连接，请稍候' });
         tokenBusy = true;
         try {
-          if (
-            Object.hasOwn(body, 'key') &&
-            (typeof body.key !== 'string' || body.key.length >= 512 || !body.key.trim())
-          )
-            throw new CoachError('invalid', '请输入有效的密钥。');
-          const once = body.key?.trim();
-          return respond(200, await mint(once || key, model));
+          const selected = liveOptions(body, key, model);
+          return respond(
+            200,
+            path === '/api/liveModels'
+              ? await liveModels(selected.key)
+              : await mint(selected.key, selected.model),
+          );
         } finally {
           tokenBusy = false;
         }

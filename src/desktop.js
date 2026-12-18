@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { CoachError, createCoach } from './index.js';
-import { mintToken } from './server.js';
+import { mintToken, createCatalog, liveOptions } from './server.js';
+import { listLiveModels } from './live-models.js';
 
 const maxBytes = 160000;
 const generic = '本机服务暂时无法响应，请重试。';
@@ -12,6 +13,7 @@ export function startDesktop({
   env = process.env,
   coach,
   request = fetch,
+  catalog = createCatalog(),
 } = {}) {
   const key = env.ECHO_LIVE_KEY || env.GEMINI_API_KEY || '';
   const model = env.ECHO_LIVE_MODEL || 'gemini-live-1';
@@ -49,9 +51,10 @@ export function startDesktop({
       initial = {};
       return send({ id, ok: true, result });
     }
-    if (!['status', 'ask', 'token'].includes(path)) return fail(id, '没有这个接口。');
+    if (!['status', 'ask', 'token', 'models', 'liveModels'].includes(path))
+      return fail(id, '没有这个接口。');
     if (active.size >= 16) return fail(id, '请求过多，请稍后再试。');
-    if (path !== 'status' && [...active.values()].some((item) => item.path === path))
+    if (!['status', 'models'].includes(path) && [...active.values()].some((item) => item.path === path))
       return fail(id, path === 'ask' ? '已有练习正在生成，请稍候。' : '正在连接，请稍候。');
 
     const controller = new AbortController();
@@ -59,17 +62,20 @@ export function startDesktop({
     active.set(id, { controller, path });
     try {
       let result;
-      if (path === 'token') {
-        if (
-          Object.hasOwn(data, 'key') &&
-          (typeof data.key !== 'string' || data.key.length >= 512 || !data.key.trim())
-        )
-          throw new CoachError('invalid', '请输入有效的密钥。');
-        const once = data.key?.trim() || key;
-        result = await mintToken(once, model, (url, options) =>
-          request(url, { ...options, signal: AbortSignal.any([signal, options.signal]) }),
-        );
-        if (result.token === key) return fail(id, generic);
+      if (path === 'models') {
+        result = await catalog(data.refresh === true);
+      } else if (path === 'token' || path === 'liveModels') {
+        const selected = liveOptions(data, key, model);
+        const call = (url, options) =>
+          request(url, {
+            ...options,
+            signal: AbortSignal.any([signal, options.signal].filter(Boolean)),
+          });
+        result =
+          path === 'token'
+            ? await mintToken(selected.key, selected.model, call)
+            : await listLiveModels(selected.key, call);
+        if (result.token && result.token === key) return fail(id, generic);
       } else {
         coach ??= createCoach();
         result =

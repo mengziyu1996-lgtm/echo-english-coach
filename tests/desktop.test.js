@@ -145,6 +145,35 @@ test('Live exposes only short-lived tokens and errors never contain arbitrary di
   assert.doesNotMatch(JSON.stringify(messages), /secret/);
 });
 
+test('Desktop routes model choices to the right service and never returns the Live key', async (t) => {
+  const { send, messages } = session(t, {
+    catalog: async (refresh) => ({ codex: refresh ? ['gpt-fresh'] : [] }),
+    request: async (url, opts) => {
+      assert.equal(opts.headers['x-goog-api-key'], 'test-private');
+      if (opts.method === 'GET')
+        return Response.json({
+          models: [
+            { name: 'models/gemini-voice-test', supportedGenerationMethods: ['bidiGenerateContent'] },
+          ],
+        });
+      return Response.json({ name: 'auth_tokens/fake' });
+    },
+  });
+  send(1, 'models', { refresh: true });
+  await tick();
+  send(2, 'liveModels', { key: 'test-private' });
+  await tick();
+  send(3, 'token', { key: 'test-private', model: 'gemini-voice-test' });
+  await tick();
+  send(4, 'token', { key: 'test-private', model: '--bad' });
+  await tick();
+  assert.deepEqual(messages[0].result, { codex: ['gpt-fresh'] });
+  assert.deepEqual(messages[1].result, { live: ['gemini-voice-test'] });
+  assert.deepEqual(messages[2].result, { token: 'auth_tokens/fake', model: 'gemini-voice-test' });
+  assert.equal(messages[3].ok, false);
+  assert.doesNotMatch(JSON.stringify(messages), /test-private/);
+});
+
 test('Host disconnect aborts both a CLI request and a Live token request', async (t) => {
   const signals = [];
   const hold = (_, { signal }) =>

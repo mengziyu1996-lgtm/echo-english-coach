@@ -1,7 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { mintToken, serve } from '../src/server.js';
+import { mintToken, serve, createCatalog } from '../src/server.js';
+
+test('Catalog reads are coalesced, cached, refreshable and independent of Live', async (t) => {
+  let counter = 0;
+  const catalog = createCatalog(async () => ({ codex: ['gpt-' + ++counter] }));
+  await Promise.all([catalog(), catalog(true), catalog()]);
+  assert.equal(counter, 1);
+  const send = await site(t, {
+    catalog,
+    key: 'mock-stored',
+    liveModels: async (key) => ({ live: [key === 'mock-once' ? 'gemini-once' : 'gemini-stored'] }),
+    mint: async (_, model) => ({ token: 'mock-once-token', model }),
+  });
+  const post = async (path, body) => JSON.parse((await send('/api/' + path, body)).text);
+  assert.deepEqual(await post('models'), { codex: ['gpt-1'] });
+  assert.deepEqual(await post('models', { refresh: true }), { codex: ['gpt-2'] });
+  assert.deepEqual(await post('liveModels', { key: 'mock-once' }), { live: ['gemini-once'] });
+  assert.deepEqual(await post('liveModels'), { live: ['gemini-stored'] });
+  assert.equal((await post('token', { model: 'gemini-voice-test' })).model, 'gemini-voice-test');
+  assert.equal((await post('token')).model, 'mock-live');
+  assert.equal((await send('/api/token', { model: '--bad' })).status, 400);
+});
 
 // Use the real loopback listener and stub every upstream dependency.
 async function site(t, options = {}) {

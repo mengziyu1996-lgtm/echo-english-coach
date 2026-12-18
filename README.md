@@ -39,9 +39,18 @@
 
 想免去每次输入，可在系统中设置用户环境变量 `ECHO_LIVE_KEY`，重新打开程序。已有 `GEMINI_API_KEY` 时也可直接使用。默认模型为 `gemini-live-1`，可用 `ECHO_LIVE_MODEL` 指定支持 BidiGenerateContent 和音频输出的模型。桌面版读取进程环境变量，只有开发用命令行入口会自动读取 .env。完整包内的 Live.cmd 也可打开语音模块。
 
-## 三个文字入口
+## 自己选择模型
 
-点击右上角的「自动调度」查看各入口上次返回的状态、切换为指定入口，或手动刷新。打开听力页不会调用模型。
+点右上角的 **模型 · 自动** 或当前模型名。在「对话」里输入 `/model` 也能打开同一个窗口。
+
+1. **固定使用一个模型**。在 Codex、Claude Code 或 Gemini 对应的下拉框里选模型，点右下角「使用 …」。选择对之后的对话、听力出题、写作批改和复盘生效，已有内容保留。固定模式下不会自动更换服务。
+2. **自动调度**。可以先给三路分别选好模型，再点最上方「自动调度」和「保存自动调度」。每次优先使用当前选中的服务所对应的模型，遇到限额或故障会按调度规则切到其他服务。
+3. **刷新或手填**。Codex 和 agy 的列表来自本机 CLI，五分钟内复用查询结果。点「刷新列表」可立即重新查询模型与额度。Claude Code 提供 Sonnet、Opus、Haiku 三个别名。旧版 Gemini CLI 可手填 ID。列出的模型能否调用取决于账号权限。需要更多选择时可用「手动输入模型 ID」，填入服务提供的模型名。请把密钥填在专用密码框里。
+4. **Gemini Live**。在 Live 页左侧的「语音模型」单独选择。填入密钥后，点「读取列表」会用本次密钥向 Google 查询支持实时通话的模型。也可以直接手填支持音频的 Gemini 模型 ID。获取列表不会开启麦克风或发起通话。
+
+选择保存在本机。点「恢复默认」并保存，可重置三路文字模型和调度方式。语音模型可单独选回「默认」。练习内容、内置音频和收藏不受切换影响。
+
+## 三个文字入口
 
 | 入口 | Echo 使用的命令 | 能看到的状态 |
 | --- | --- | --- |
@@ -67,6 +76,7 @@ Google 已经[停止旧版 Gemini CLI 的个人 Google 登录](https://developer
 
 ```powershell
 node cli.js doctor
+node cli.js models
 node cli.js listen
 node cli.js chat
 node cli.js web
@@ -77,7 +87,9 @@ node --test
 
 终端对话支持 `/scene meeting`、`/level B2`、`/use auto`、`/use codex`、`/use claude`、`/use gemini`、`/quota`、`/hint`、`/live`、`/review`、`/reset` 和 `/quit`。从终端打开 Live 后，在浏览器里继续和复盘。网页的新对话不会写回终端。
 
-可以在 Node.js 的 ES 模块中直接使用本地 SDK。会话历史由调用方传入，方便跨入口保持上下文。只有命令行入口自动加载同目录的 .env。
+终端对话中，`/models` 查看列表，`/model claude opus` 固定使用 Opus，`/model claude default` 恢复配置的默认 Claude 模型，`/use auto` 恢复自动调度。终端内的选择只在本轮会话生效。
+
+可以在 Node.js 的 ES 模块中直接使用本地 SDK。会话历史由调用方传入，方便跨入口保持上下文。只有命令行入口自动加载同目录的 .env。每次请求可用 `models` 指定各入口的模型，未指定时使用已有默认配置。返回的 `model` 表示传给 CLI 的模型 ID 或别名，CLI 自行决定版本时显示「默认模型」。
 
 ```js
 import { createCoach, first } from './src/index.js';
@@ -86,8 +98,8 @@ const coach = createCoach();
 const exercise = await coach.ask({ mode: 'listen', scene: 'hotel', level: 'A2', route: 'auto' });
 console.log(exercise.lines, exercise.question, exercise.options, exercise.answer, exercise.why);
 const dialog = [first('cafe'), { role: 'user', text: 'Can I get a latte?' }];
-const answer = await coach.ask({ scene: 'cafe', level: 'B1', route: 'auto', dialog });
-console.log(answer.provider, answer.text, answer.tip);
+const answer = await coach.ask({ scene: 'cafe', level: 'B1', route: 'claude', models: { claude: 'sonnet' }, dialog });
+console.log(answer.provider, answer.model, answer.text, answer.tip);
 dialog.push({ role: 'coach', text: answer.text });
 const review = await coach.ask({ mode: 'review', scene: 'cafe', dialog });
 console.log(review.summary, review.items, review.drill);

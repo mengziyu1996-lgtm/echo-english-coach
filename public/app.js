@@ -1,3 +1,4 @@
+import { preferences, openModels, routeTitle, providerLabel, livePicker } from './models.js';
 import { desktopRequest, isDesktop } from './bridge.js';
 import { initReading } from './reading.js';
 import { initWriting } from './writing.js';
@@ -18,9 +19,9 @@ const names = {
 const talk = $('#talk'),
   input = $('#input'),
   hintBox = $('#hintBox');
+const state = preferences();
 let scene = 'cafe',
   level = 'B1',
-  route = 'auto',
   dialog = [first(scene)];
 let busy = false,
   call = null,
@@ -36,6 +37,7 @@ function error(text = '') {
   $('#error').hidden = !text || active !== 'conversation';
 }
 async function api(path, data = {}, signal) {
+  if (path === 'ask') data = { ...data, models: { ...state.models } };
   if (isDesktop) return desktopRequest(path, data, signal);
   let res;
   try {
@@ -59,7 +61,15 @@ function controls() {
   $('#notebook').disabled = !!call;
   $('#conversation aside').inert = !!call;
   for (const button of document.querySelectorAll('[data-view]')) button.disabled = locked;
-  for (const field of ['liveScene', 'liveLevel', 'liveMode', 'startLive'])
+  for (const field of [
+    'liveScene',
+    'liveLevel',
+    'liveMode',
+    'startLive',
+    'liveModel',
+    'liveCustom',
+    'loadLiveModels',
+  ])
     $('#' + field).disabled = locked;
   $('#reviewLive').disabled = !!call || !!recognition || !rounds();
   $('#reviewLive').lastChild.textContent = busy ? '取消复盘' : '对话复盘';
@@ -84,7 +94,10 @@ function controls() {
   $('#mic').title = recognition ? '停止听写' : '英语听写';
   $('#bottom').hidden = !!call;
   $('#call').hidden = !call;
-  $('#routeName').textContent = names[route];
+  $('#routeName').textContent = routeTitle(state.route, state.models);
+  $('#router').title =
+    '模型与额度 · ' +
+    (state.route === 'auto' ? '自动调度' : providerLabel(names[state.route], state.models[state.route]));
   $('#rounds').textContent = rounds() + ' 轮';
 }
 function render() {
@@ -177,69 +190,16 @@ function showHint() {
 }
 $('#hint').onclick = showHint;
 
-let routeRequest = 0;
-async function routes(refresh = false) {
-  const ticket = ++routeRequest;
-  show('额度调度', node('p', '', '正在向本机 CLI 查询额度…'));
-  function choose(id) {
-    route = id;
-    controls();
-    modal.close();
-    error();
-    toast(id === 'auto' ? '将按余量和近期使用情况调度' : '仅使用 ' + names[id]);
-  }
-  try {
-    const data = await api('status', { refresh });
-    if (ticket !== routeRequest || !modal.open || $('#dialogTitle').textContent !== '额度调度') return;
-    const rows = [{ id: 'auto', name: '自动调度' }, ...data.pools].map((p) => {
-      const b = button('', () => choose(p.id), 'route' + (p.id === route ? ' selected' : ''));
-      const label = node('span', '', p.name);
-      const info = node('span');
-      if (p.id === 'auto') {
-        label.append(node('small', '', '一次只请求一个入口，失败时切换'));
-        info.textContent = data.next ? '下一轮优先 ' + names[data.next] : '暂无可用入口';
-      } else {
-        label.append(node('small', '', p.cli + ' · ' + p.model));
-        const cooling = p.cooldown > Date.now();
-        if (cooling) info.textContent = '冷却至 ' + new Date(p.cooldown).toLocaleTimeString();
-        else if (p.windows.length) {
-          for (const w of p.windows) {
-            const line = node(
-              'div',
-              '',
-              (w.label === 'weekly' ? '本周' : w.label) +
-                ' 剩余 ' +
-                (w.remaining > 0 && w.remaining < 0.01 ? '<1' : Math.round(100 * w.remaining)) +
-                '%',
-            );
-            if (w.resetAt) line.title = '重置时间 ' + new Date(w.resetAt).toLocaleString();
-            info.append(line);
-          }
-        } else
-          info.textContent = {
-            ready: p.id === 'claude' ? '已登录，余量未知' : '已安装，余量未知',
-            missing: '未安装',
-            auth: '需要登录',
-            unknown: '暂未读到额度',
-          }[p.status];
-      }
-      b.append(label, info);
-      return b;
-    });
-    show(
-      '额度调度',
-      ...rows,
-      node(
-        'p',
-        '',
-        '自动模式会将最近对话发给选中的服务。手动指定后只用该入口。Gemini Live 单独使用 Google API 项目额度。',
-      ),
-      button('刷新状态', () => routes(true), 'link', 'restart'),
-    );
-  } catch (e) {
-    if (ticket === routeRequest && modal.open && $('#dialogTitle').textContent === '额度调度')
-      show('额度调度', node('p', '', e.message));
-  }
+function routes() {
+  openModels({
+    api,
+    state,
+    onApply() {
+      currentReview = null;
+      controls();
+      error();
+    },
+  });
 }
 $('#router').onclick = () => routes();
 function reviewCard(answer) {
@@ -252,7 +212,7 @@ function reviewCard(answer) {
   parts.push(
     node('h3', 'section', '再试一次'),
     phrase([answer.drill, '']),
-    node('p', '', '本次由 ' + names[answer.provider] + ' 复盘'),
+    node('p', '', '本次由 ' + providerLabel(names[answer.provider], answer.model) + ' 复盘'),
     button(
       '接着练',
       () => {
@@ -280,7 +240,7 @@ async function ask(mode = 'chat') {
     if (value === '/listen') return changeView('listening', scene, level);
     if (value === '/review') return rounds() ? ask('review') : toast('先说一句英语再来复盘。');
     if (value === '/hint') return showHint();
-    if (value === '/quota') return routes();
+    if (['/quota', '/model', '/models'].includes(value)) return routes();
     if (value === '/reset') return switchTo(scene);
     dialog.push({ role: 'user', text: value });
   }
@@ -293,7 +253,7 @@ async function ask(mode = 'chat') {
   try {
     const answer = await api(
       'ask',
-      { scene, level, route, mode, dialog: compact(dialog) },
+      { scene, level, route: state.route, mode, dialog: compact(dialog) },
       controller.signal,
     );
     if (answer.skipped.length)
@@ -402,6 +362,7 @@ $('#mic').onclick = () => {
   );
 };
 
+const liveModels = livePicker({ api, state, getBoot: () => boot });
 const liveKey = $('#liveKey'),
   captions = $('#captions');
 for (const [id, l] of Object.entries(lessons)) $('#liveScene').add(new Option(l.title, id));
@@ -456,8 +417,9 @@ $('#reviewLive').onclick = () => {
 function liveDialog() {
   if (busy || call || recognition) return;
   changeView('studio');
-  if (boot.configured) startCall('');
-  else liveKey.focus();
+  if (boot.configured) {
+    if (liveModels.confirm()) startCall('');
+  } else liveKey.focus();
 }
 $('#live').onclick = liveDialog;
 $('#startLive').onclick = () => {
@@ -466,6 +428,7 @@ $('#startLive').onclick = () => {
     liveKey.focus();
     return error('请填写 Gemini API 密钥，再开始实时语音。');
   }
+  if (!liveModels.confirm()) return;
   const value = liveKey.value.trim();
   liveKey.value = '';
   startCall(value);
@@ -509,7 +472,7 @@ function startCall(secret) {
   meter(0);
   call = createLive({
     getToken: () => {
-      const result = api('token', secret ? { key: secret } : {});
+      const result = api('token', { model: state.live, ...(secret ? { key: secret } : {}) });
       secret = '';
       return result;
     },
@@ -537,7 +500,7 @@ function startCall(secret) {
         last.text += delta;
         talk.lastElementChild.querySelector('.line').textContent = last.text;
       } else {
-        const msg = { role, text: delta, provider: 'live' };
+        const msg = { role, text: delta, provider: 'live', model: state.live || boot.model };
         dialog.push(msg);
         if (firstChunk) render();
         else talk.append(message(msg, names));
@@ -577,7 +540,7 @@ window.addEventListener('pagehide', () => {
 });
 let active = '';
 const views = {},
-  opts = { api, names, getRoute: () => route };
+  opts = { api, names, getRoute: () => state.route };
 const entries = {
   listening: () => initListening(opts),
   conversation: () => ({
@@ -588,6 +551,7 @@ const entries = {
   studio: () => ({
     resume: updateStudio,
     leave() {
+      liveModels.cancel();
       liveKey.value = '';
     },
   }),
@@ -620,9 +584,12 @@ lesson();
 changeView('listening');
 try {
   boot = await api('boot');
+  liveModels.refresh();
   const initial = boot.initial || {};
   if (initial.scene) {
-    ({ scene, level, route } = initial);
+    ({ scene, level } = initial);
+    if (['auto', 'claude', 'codex', 'gemini'].includes(initial.route)) state.route = initial.route;
+    if (initial.models) state.models = { ...initial.models };
     dialog = initial.dialog || [first(scene)];
     lesson();
     if (!initial.live) changeView('listening', scene, level);

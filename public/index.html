@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/writing.css" />
     <link rel="stylesheet" href="/review-book.css" />
     <link rel="stylesheet" href="/modules.css" />
+    <link rel="stylesheet" href="/models.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -36,8 +37,8 @@
           </button>
         </div>
         <div class="actions">
-          <button id="router" class="border">
-            <i data-i="sliders"></i><span id="routeName">自动调度</span><i data-i="down"></i>
+          <button id="router" class="border" aria-haspopup="dialog" title="模型与额度">
+            <i data-i="sliders"></i><span id="routeName">模型 · 自动</span><i data-i="down"></i>
           </button>
         </div>
       </nav>
@@ -190,6 +191,25 @@
           >
           <label>场景<select id="liveScene"></select></label>
           <label>英语难度<select id="liveLevel"></select></label>
+          <div class="liveModelGroup">
+            <div class="between">
+              <label for="liveModel">语音模型</label
+              ><button class="link" id="loadLiveModels" title="用本次密钥向 Google 查询实时模型">
+                读取列表
+              </button>
+            </div>
+            <select id="liveModel" aria-label="Gemini Live 语音模型"></select>
+            <input
+              id="liveCustom"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="输入 gemini- 开头的 ID"
+              aria-label="自定义语音模型 ID"
+              maxlength="96"
+              hidden
+            />
+            <small id="liveModelHint" role="status"></small>
+          </div>
           <p class="liveNote" id="liveFocus"></p>
         </div>
       </aside>

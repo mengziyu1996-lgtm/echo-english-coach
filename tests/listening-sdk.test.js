@@ -63,7 +63,7 @@ test('An invalid or repeated recording falls through the existing scheduler', as
     });
   });
   const { skipped, ...result } = await coach.ask({ ...request, avoid: ['HI THERE.'] });
-  assert.deepEqual(result, { ...exercise, level: 'B1', provider: 'claude' });
+  assert.deepEqual(result, { ...exercise, level: 'B1', provider: 'claude', model: '默认模型' });
   assert.deepEqual(calls, ['gemini', 'claude']);
   assert.deepEqual(
     skipped.map((p) => p.id),

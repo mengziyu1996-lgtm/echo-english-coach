@@ -43,9 +43,17 @@ internal sealed partial class EchoWindow
                 await Expect(core,@"navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioWorkletNode && window.isSecureContext",5);
                 Log("Secure microphone and worklet APIs available");
                 await core.ExecuteScriptAsync(@"document.querySelector('#router').click()");
-                await Expect(core,@"document.querySelectorAll('.route').length===4",90);
+                await Expect(core,@"document.querySelectorAll('.route').length===4 && !document.querySelector('#refreshModels').disabled",90);
+                Log(await core.ExecuteScriptAsync(@"Array.from(document.querySelectorAll('.modelField select')).map(s=>[s.id,s.options.length])"));
                 await Take(core,"quota");
                 Log(await core.ExecuteScriptAsync(@"document.querySelector('#content').innerText"));
+                await core.ExecuteScriptAsync(@"const picker=document.querySelector('#model-claude');picker.value='opus';picker.dispatchEvent(new Event('change'));document.querySelector('#saveModels').click();");
+                await Expect(core,@"document.querySelector('#routeName').textContent==='Opus'",5);
+                await core.ExecuteScriptAsync(@"document.querySelector('#router').click()");
+                await Expect(core,@"document.querySelector('#model-claude').value==='opus'",5);
+                await core.ExecuteScriptAsync(@"document.querySelector('.modelBottom .link').click();document.querySelector('#saveModels').click()");
+                await Expect(core,@"document.querySelector('#routeName').textContent.includes('自动')",5);
+                Log("Model selection and reset passed");
                 // Exercise the real worklet and playback inside the packaged WebView2.
                 // Both media input and the remote service are synthetic.
                 await core.ExecuteScriptAsync(@"document.querySelector('#close').click();

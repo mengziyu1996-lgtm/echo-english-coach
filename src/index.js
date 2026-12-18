@@ -1,7 +1,24 @@
-import { findTools, getModels, invoke, CoachError, ids, names } from './providers.js';
+import { findTools, getModels, invoke, CoachError, ids, names, validateModelId } from './providers.js';
 import { readQuotas } from './quota.js';
 import { lessons, levels, compact, first } from '../public/lessons.js';
-export { lessons, levels, first, ids, names, CoachError };
+import { validModelId } from '../public/model-id.js';
+export { lessons, levels, first, ids, names, CoachError, validateModelId };
+
+function checkedModels(input = {}) {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    ![Object.prototype, null].includes(Object.getPrototypeOf(input))
+  )
+    throw new CoachError('invalid', '模型设置应为各入口对应的模型 ID。');
+  const selected = {};
+  for (const id of Reflect.ownKeys(input)) {
+    if (!ids.includes(id)) throw new CoachError('invalid', '模型设置含有未知入口。');
+    const value = validateModelId(id, input[id]);
+    if (value) selected[id] = value;
+  }
+  return selected;
+}
 
 export function validate({
   scene = 'cafe',
@@ -12,7 +29,9 @@ export function validate({
   avoid = [],
   text,
   topic = '',
+  models,
 } = {}) {
+  const selected = checkedModels(models);
   if (
     typeof scene !== 'string' ||
     typeof level !== 'string' ||
@@ -27,7 +46,7 @@ export function validate({
       throw new CoachError('invalid', '请写一段英文，最多 3000 个字符。');
     if (typeof topic !== 'string' || topic.length > 250)
       throw new CoachError('invalid', '写作题目最多 250 个字符。');
-    return { mode, level, route, text: text.trim(), topic: topic.trim() };
+    return { mode, level, route, text: text.trim(), topic: topic.trim(), models: selected };
   }
   if (mode === 'listen') {
     if (!Array.isArray(avoid) || avoid.some((line) => typeof line !== 'string'))
@@ -36,7 +55,7 @@ export function validate({
       .slice(-5)
       .map((line) => line.trim().slice(0, 160))
       .filter(Boolean);
-    return { scene, level, route, mode, avoid: recent };
+    return { scene, level, route, mode, avoid: recent, models: selected };
   }
   if (
     !Array.isArray(dialog) ||
@@ -50,7 +69,7 @@ export function validate({
   const turns = compact(dialog);
   if (!turns.some((m) => m.role === 'user') || (mode === 'chat' && turns.at(-1)?.role !== 'user'))
     throw new CoachError('invalid', '请先用英语说一句话');
-  return { scene, level, route, mode, dialog: turns };
+  return { scene, level, route, mode, dialog: turns, models: selected };
 }
 const listeningGoals = {
   A1: 'Two or three very short sentences in basic present tense. Ask for one explicit detail.',
@@ -249,6 +268,13 @@ export function createCoach({
     updatedAt = 0;
   const cooldowns = new Map();
   const recent = [];
+  // A mistyped environment variable must never expose a key in the picker.
+  const defaults = {};
+  for (const id of ids) {
+    const value = models[id] ?? '';
+    const provider = id === 'gemini' && !tools.gemini ? 'agy' : id;
+    defaults[id] = validModelId(provider, value) ? value : null;
+  }
   async function status(refresh = false) {
     if (
       !cache ||
@@ -273,7 +299,7 @@ export function createCoach({
       ...cache[id],
       id,
       name: names[id],
-      model: models[id] || '默认模型',
+      model: defaults[id] === null ? '模型配置无效' : defaults[id] || '默认模型',
       cli: id === 'gemini' ? (tools.gemini ? 'gemini' : tools.agy ? 'agy' : 'gemini / agy') : id,
       recent: recent.filter((p) => p === id).length,
       cooldown: cooldowns.get(id) || 0,
@@ -282,6 +308,7 @@ export function createCoach({
   }
   async function ask(input, { signal } = {}) {
     const req = validate(input);
+    if (!tools.gemini && req.models.gemini) validateModelId('agy', req.models.gemini);
     const prompt = promptFor(req);
     const { pools } = await status();
     const order = rank(pools, req.route);
@@ -308,10 +335,12 @@ export function createCoach({
       try {
         const legacy = id === 'gemini' && Boolean(tools.gemini);
         const bin = tools[id] || (id === 'gemini' ? tools.agy : null);
+        const model = req.models[id] || defaults[id];
+        if (model === null) throw new CoachError('model', '默认模型配置无效，请选择其他模型。');
         const raw = await run({
           bin,
           id: legacy ? 'legacy' : id,
-          model: models[id],
+          model,
           prompt,
           signal,
           timeout,
@@ -319,17 +348,17 @@ export function createCoach({
         const answer = parseAnswer(raw, req);
         recent.push(id);
         if (recent.length > 5) recent.shift();
-        return { ...answer, provider: id, skipped };
+        return { ...answer, provider: id, model: model || '默认模型', skipped };
       } catch (error) {
         const err = error instanceof CoachError ? error : new CoachError('failed', 'CLI 调用失败');
         if (err.code === 'aborted' || signal?.aborted) throw err;
+        // A rejected model must not put every other model on that provider on cooldown.
         const backoff = {
           quota: 300000,
           auth: 60000,
           network: 20000,
           failed: 20000,
           missing: 60000,
-          model: 60000,
           timeout: 30000,
         };
         if (backoff[err.code]) cooldowns.set(id, Date.now() + backoff[err.code]);

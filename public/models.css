@@ -1,0 +1,259 @@
+#routeName {
+  display: block;
+  max-width: 155px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.speaker small,
+.resultModel {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.resultModel {
+  max-width: 60%;
+  text-align: right;
+}
+dialog:has(.modelPanel) {
+  max-width: min(616px, 94vw);
+  max-height: 94dvh;
+  padding: 23px 26px 22px;
+}
+dialog:has(.modelPanel) #content {
+  padding-top: 6px;
+}
+.modelIntro {
+  margin-bottom: 14px;
+  gap: 10px;
+}
+.modelIntro small {
+  font-size: 14px;
+  color: var(--sub);
+}
+.modelIntro button {
+  font-size: 13px;
+  flex: none;
+}
+.modelRow {
+  display: grid;
+  grid-template-columns: 1fr minmax(200px, 49%);
+  align-items: center;
+  padding: 14px 16px;
+  gap: 12px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.modelRow.selected {
+  border-color: #79ad93;
+  background: #edf7f0;
+}
+.modelPick.route {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 4px 12px;
+  justify-content: start;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  margin: 0;
+  min-width: 0;
+}
+.modelPick.route:hover:not(:disabled) {
+  background: transparent;
+  color: var(--brand);
+}
+.modelPick.route .modelTitle {
+  font-weight: 650;
+  font-size: 16px;
+}
+.modelPick.route .modelQuota {
+  grid-column: 2;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.modelPick[data-provider='auto'] {
+  grid-column: 1/-1;
+  grid-template-columns: 18px auto 1fr;
+  justify-items: start;
+}
+.modelPick[data-provider='auto'] .modelQuota {
+  grid-column: 3;
+  text-align: right;
+  justify-self: end;
+  font-size: 13px;
+}
+.modelDot {
+  display: grid;
+  place-items: center;
+  grid-row: 1 / -1;
+  width: 17px;
+  height: 17px;
+  border-radius: 100%;
+  border: 1px solid #9cac9f;
+  align-self: center;
+}
+.modelPick:not([data-provider='auto']) .modelDot {
+  grid-row: 1 / 3;
+}
+.modelRow.selected .modelDot {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+.modelRow.selected .modelDot:after {
+  content: '';
+  background: white;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.modelField {
+  min-width: 0;
+}
+.modelField select,
+#liveCustom {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 9px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid #cddad1;
+  color: var(--dark);
+  border-radius: 9px;
+  text-overflow: ellipsis;
+}
+#content .modelField input:not([type='checkbox']),
+#liveCustom {
+  margin-top: 7px;
+  font-size: 14px;
+  padding: 10px;
+}
+#content .modelHelp {
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 14px;
+}
+.modelBottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+  margin-top: 17px;
+  padding-top: 16px;
+}
+#content #saveModels {
+  width: auto;
+  min-width: 150px;
+  margin: 0;
+}
+.modelError {
+  color: #ab492b;
+  font-size: 14px;
+}
+.modelError:not(:empty) {
+  margin-top: 10px;
+}
+.liveModelGroup {
+  margin: 0 0 14px;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+#studio .liveModelGroup label {
+  margin: 0;
+}
+#loadLiveModels {
+  padding: 0 2px;
+  font-size: 13px;
+}
+#liveModelHint {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#liveModelHint:not(:empty) {
+  margin-top: 6px;
+}
+#studio #liveModel {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1180px) {
+  #routeName {
+    max-width: 108px;
+  }
+}
+@media (max-width: 900px) and (min-width: 851px) {
+  #routeName {
+    max-width: 84px;
+  }
+}
+@media (max-width: 850px) {
+  #routeName {
+    max-width: 30vw;
+  }
+}
+@media (max-width: 800px) {
+  .liveModelGroup {
+    margin: 3px 0 0;
+  }
+}
+@media (max-height: 720px) {
+  dialog:has(.modelPanel) {
+    padding-block: 15px;
+  }
+  .modelIntro {
+    margin-bottom: 8px;
+  }
+  .modelRow {
+    margin-bottom: 6px;
+    padding-block: 10px;
+  }
+  #content .modelHelp {
+    margin-top: 9px;
+  }
+  .modelBottom {
+    margin-top: 10px;
+    padding-top: 11px;
+  }
+}
+@media (max-width: 565px) {
+  dialog:has(.modelPanel) {
+    padding: 16px;
+  }
+  .modelRow {
+    grid-template-columns: 1fr;
+    padding: 12px;
+    gap: 9px;
+  }
+  .modelPick.route {
+    grid-template-columns: 16px auto 1fr;
+    gap: 8px;
+  }
+  .modelPick:not([data-provider='auto']) .modelDot {
+    grid-row: 1;
+  }
+  .modelPick.route .modelQuota {
+    grid-column: 3;
+    justify-self: end;
+    text-align: right;
+    font-size: 11px;
+  }
+  .modelPick.route .modelTitle {
+    font-size: 14px;
+  }
+  .modelIntro small {
+    font-size: 12px;
+  }
+  #content #saveModels {
+    min-width: 130px;
+    font-size: 14px;
+  }
+}

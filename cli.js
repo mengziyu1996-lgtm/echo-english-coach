@@ -3,14 +3,26 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
-import { createCoach, lessons, levels, ids, names, first } from './src/index.js';
-import { serve } from './src/server.js';
+import { createCoach, lessons, levels, ids, names, first, validateModelId } from './src/index.js';
+import { serve, createCatalog } from './src/server.js';
 
 const dotEnv = fileURLToPath(new URL('./.env', import.meta.url));
 if (existsSync(dotEnv)) process.loadEnvFile(dotEnv);
 const args = process.argv.slice(2);
 const command = args[0] || 'web';
 const coach = createCoach();
+const catalog = createCatalog();
+async function showModels(overrides = {}) {
+  const lists = await catalog(true);
+  for (const id of ['codex', 'claude', 'gemini']) {
+    console.log(
+      names[id] +
+        (overrides[id] ? ' · ' + overrides[id] : '') +
+        '\n  ' +
+        (lists[id].join('   ') || '未读取到列表，可手填模型 ID'),
+    );
+  }
+}
 let web;
 function browser(url) {
   const [bin, ...params] =
@@ -75,6 +87,7 @@ function print(answer) {
   }
 }
 async function chat() {
+  const models = {};
   let scene = 'cafe',
     level = 'B1',
     route = 'auto',
@@ -95,6 +108,9 @@ async function chat() {
     );
   function help() {
     console.log(
+      '/models 列表，/model claude opus 指定模型，/model claude default 恢复默认，/use auto 自动调度',
+    );
+    console.log(
       '输入英语开始练习。/listen 听力，/hint 提示，/live 语音，/review 复盘，/quota 额度，/reset 重来，/quit 退出',
     );
     console.log(
@@ -113,23 +129,45 @@ async function chat() {
     while (!rl.closed) {
       const text = (await rl.question('\nYou › ')).trim();
       if (!text) continue;
-      const [verb, param] = text.split(/\s+/);
+      const [verb, param, model, extra] = text.split(/\s+/);
       if (verb === '/quit' || verb === '/exit') break;
       if (verb === '/quota') {
         await doctor();
         continue;
       }
       if (verb === '/listen') {
-        await launch({ scene, level, route });
+        await launch({ scene, level, route, models: { ...models } });
         continue;
       }
       if (verb === '/live') {
-        await launch({ scene, level, route, dialog: dialog.slice(-24), live: true });
+        await launch({
+          scene,
+          level,
+          route,
+          models: { ...models },
+          dialog: dialog.slice(-24),
+          live: true,
+        });
         console.log('请在浏览器继续口语练习和复盘。网页内的新对话不会同步回此终端。');
         continue;
       }
       if (verb === '/hint') {
         console.log(dialog.at(-1).hint || lessons[scene].reply);
+        continue;
+      }
+      if (verb === '/models' || (verb === '/model' && !param)) {
+        await showModels(models);
+        continue;
+      }
+      if (verb === '/model' && ids.includes(param) && model && !extra) {
+        try {
+          if (model === 'default') delete models[param];
+          else models[param] = validateModelId(param, model);
+          route = param;
+          console.log('使用 ' + names[param] + ' · ' + (models[param] || '默认模型'));
+        } catch (e) {
+          console.error(e.publicMessage || '请检查模型 ID');
+        }
         continue;
       }
       if (verb === '/use' && ['auto', ...ids].includes(param)) {
@@ -155,7 +193,7 @@ async function chat() {
       const mode = verb === '/review' ? 'review' : 'chat';
       const context = mode === 'chat' ? [...dialog, { role: 'user', text }] : dialog;
       try {
-        const result = await coach.ask({ scene, level, mode, route, dialog: context });
+        const result = await coach.ask({ scene, level, mode, route, models, dialog: context });
         print(result);
         if (mode === 'chat') dialog = [...context, { ...result, role: 'coach' }].slice(-24);
       } catch (err) {
@@ -168,6 +206,7 @@ async function chat() {
   }
 }
 async function main() {
+  if (command === 'models') return showModels();
   if (command === 'doctor' || command === 'quota') return doctor();
   if (command === 'chat') return chat();
   if (command === 'listen' || command === 'live' || command === 'web' || command === '--no-open')
@@ -176,7 +215,9 @@ async function main() {
     return print(
       await coach.ask({ dialog: [first('cafe'), { role: 'user', text: args.slice(1).join(' ') }] }),
     );
-  console.log('node cli.js [listen | web | chat | live | doctor | ask "your sentence"] [--no-open]');
+  console.log(
+    'node cli.js [listen | web | chat | live | doctor | models | ask "your sentence"] [--no-open]',
+  );
 }
 main().catch((e) => {
   console.error(e.publicMessage || e.message);

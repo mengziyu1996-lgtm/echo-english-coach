@@ -3,6 +3,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, isAbsolute, join } from 'node:path';
+import { validModelId } from '../public/model-id.js';
 
 const windows = process.platform === 'win32';
 const isFile = (p) =>
@@ -91,6 +92,10 @@ export class CoachError extends Error {
     this.publicMessage = message;
   }
 }
+export function validateModelId(id, model) {
+  if (!validModelId(id, model)) throw new CoachError('invalid', '模型 ID 格式有误，请检查模型和入口。');
+  return model;
+}
 export function classify(detail) {
   if (
     /quota|usage.limit|rate.limit|limit (?:has been )?reached|resource.exhausted|429\b|out of credits|insufficient.credit|额度|超出限制/i.test(
@@ -101,7 +106,7 @@ export function classify(detail) {
   if (/sign ?in|not logged|unauth|log ?in|authentication|401\b|token expired|登录/i.test(detail))
     return new CoachError('auth', '需要在终端登录');
   if (
-    /unknown model|unsupported model|model.*(not found|invalid|unavailable|not available)|invalid model/i.test(
+    /unknown model|unsupported model|model.*(not found|invalid|unavailable|not available|not supported|does not exist|cannot be used)|invalid model|(?:no|not have) access to (?:the )?model/i.test(
       detail,
     )
   )
@@ -110,7 +115,9 @@ export function classify(detail) {
     return new CoachError('network', '连接失败，请检查网络');
   return new CoachError('failed', 'CLI 调用失败，请在终端检查登录和模型');
 }
-export function command(id, model, prompt) {
+export function command(id, model = '', prompt) {
+  if (!validModelId(id === 'gemini' ? 'agy' : id, model) || (id === 'gemini' && !model))
+    throw new CoachError('model', '模型名须与额度池匹配');
   if (id === 'codex')
     return {
       args: [
@@ -169,8 +176,7 @@ export function command(id, model, prompt) {
       ],
       input: prompt,
     };
-  if (id !== 'gemini' || !/^gemini-[a-z0-9-]+$/.test(model))
-    throw new CoachError('model', '模型名须与额度池匹配');
+  if (id !== 'gemini') throw new CoachError('model', '模型名须与额度池匹配');
   const settings = {
     agentMode: '',
     toolPermission: 'strict',

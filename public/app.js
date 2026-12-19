@@ -1,7 +1,8 @@
 import { preferences, openModels, routeTitle, providerLabel, livePicker } from './models.js';
 import { initCheckin } from './checkin.js';
 import { initVocabulary } from './vocabulary.js';
-import { desktopRequest, isDesktop } from './bridge.js';
+import { desktopRequest, isDesktop, geminiApp, bindGeminiWake } from './bridge.js';
+import { practiceText, openOfficial, appMessage } from './gemini-app.js';
 import { initReading } from './reading.js';
 import { initWriting } from './writing.js';
 import { initReview } from './review-book.js';
@@ -76,6 +77,8 @@ function controls() {
   ])
     $('#' + field).disabled = locked;
   $('#reviewLive').disabled = !!call || !!recognition || !rounds();
+  $('#useGeminiApp').disabled = locked;
+  $('#useLiveApi').disabled = locked || openingApp;
   $('#reviewLive').lastChild.textContent = busy ? '取消复盘' : '对话复盘';
   $('#liveSetup').hidden = !!call;
   $('#studio').classList.toggle('connected', !!call);
@@ -339,7 +342,7 @@ function dictation() {
     error((e.error === 'not-allowed' ? '请允许 Echo 使用麦克风。' : '暂时无法听写。') + help);
   r.onend = () => {
     recognition = null;
-    input.placeholder = '用英语回复，或输入 /live 开始语音…';
+    input.placeholder = promptHint;
     controls();
     input.focus();
   };
@@ -371,11 +374,99 @@ $('#mic').onclick = () => {
 };
 
 const liveModels = livePicker({ api, state, getBoot: () => boot });
+const promptHint = isDesktop ? '用英语回复，或输入 /live 唤醒 Gemini…' : input.placeholder;
+input.placeholder = promptHint;
+if (isDesktop) {
+  $('#live span').textContent = '唤醒 Gemini';
+  $('#live').title = '打开官方 Gemini 应用，不需要 API 密钥';
+  $('#geminiModes').hidden = false;
+}
+let appMode = isDesktop,
+  openingApp = false,
+  checked = false,
+  serial = 0;
+function officialStatus(status, copied = false) {
+  const elem = $('#appStatus');
+  elem.textContent = appMessage(status, copied);
+  elem.parentElement.classList.toggle(
+    'problem',
+    ['missing', 'failed', 'untrusted', 'copyFailed'].includes(status),
+  );
+  $('#geminiDownload').hidden = !['missing', 'untrusted'].includes(status);
+}
+async function checkApp() {
+  if (checked || !appMode || openingApp) return;
+  checked = true;
+  const ticket = ++serial;
+  officialStatus('checking');
+  const status = await geminiApp('check');
+  if (ticket === serial) officialStatus(status);
+}
+function entry(app) {
+  const toApp = isDesktop && app;
+  if (toApp && !appMode) {
+    liveModels.cancel();
+    liveKey.value = '';
+  }
+  appMode = toApp;
+  $('#studio').dataset.entry = appMode ? 'app' : 'api';
+  $('#useGeminiApp').setAttribute('aria-pressed', String(appMode));
+  $('#useLiveApi').setAttribute('aria-pressed', String(!appMode));
+  $('#appPractice').hidden = !appMode;
+  if (appMode) checkApp();
+}
+async function wakeApp(copy = false) {
+  if (!isDesktop || openingApp || busy || call || recognition) return;
+  openingApp = true;
+  ++serial;
+  $('#openGemini').disabled = $('#copyGemini').disabled = $('#useLiveApi').disabled = true;
+  officialStatus('opening');
+  try {
+    const text = practiceText(scene, level, $('#liveMode').value);
+    const { result, copied } = await openOfficial({
+      launch: geminiApp,
+      text,
+      copy: copy ? (value) => navigator.clipboard.writeText(value) : null,
+    });
+    officialStatus(result, copied);
+    if (result === 'copyFailed') {
+      const range = document.createRange();
+      range.selectNodeContents($('#appPrompt'));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    if (result === 'focused' || result === 'launched') {
+      checked = true;
+      $('#appComplete').hidden = false;
+    }
+  } finally {
+    openingApp = false;
+    $('#openGemini').disabled = $('#copyGemini').disabled = false;
+    controls();
+  }
+}
+$('#openGemini').onclick = () => wakeApp();
+$('#copyGemini').onclick = () => wakeApp(true);
+$('#useGeminiApp').onclick = () => entry(true);
+$('#useLiveApi').onclick = () => {
+  entry(false);
+  updateStudio();
+};
+$('#appComplete').onclick = () => {
+  if ($('#appComplete').hidden) return;
+  $('#appComplete').hidden = true;
+  progress.record('live');
+  toast('已记入今天的语音练习。');
+};
 const liveKey = $('#liveKey'),
   captions = $('#captions');
 for (const [id, l] of Object.entries(lessons)) $('#liveScene').add(new Option(l.title, id));
 for (const [id, l] of Object.entries(levels)) $('#liveLevel').add(new Option(id + ' ' + l, id));
 function updateStudio() {
+  entry(appMode);
+  $('#appTopic').textContent = lessons[scene].title + ' · ' + level;
+  $('#appPrompt').textContent = practiceText(scene, level, $('#liveMode').value);
   $('#studioArt').innerHTML = sceneArt(scene);
   $('#liveScene').value = scene;
   $('#liveLevel').value = level;
@@ -417,6 +508,7 @@ $('#liveScene').onchange = (e) => {
 $('#liveLevel').onchange = (e) => {
   level = e.target.value;
   $('#level').value = level;
+  updateStudio();
 };
 $('#reviewLive').onclick = () => {
   if (busy) controller?.abort();
@@ -424,6 +516,11 @@ $('#reviewLive').onclick = () => {
 };
 function liveDialog() {
   if (busy || call || recognition) return;
+  if (isDesktop) {
+    entry(true);
+    changeView('studio');
+    return wakeApp();
+  }
   changeView('studio');
   if (boot.configured) {
     if (liveModels.confirm()) startCall('');
@@ -431,7 +528,7 @@ function liveDialog() {
 }
 $('#live').onclick = liveDialog;
 $('#startLive').onclick = () => {
-  if (busy || call || recognition) return;
+  if (appMode || busy || call || recognition) return;
   if (!boot.configured && !liveKey.value.trim()) {
     liveKey.focus();
     return error('请填写 Gemini API 密钥，再开始实时语音。');
@@ -596,6 +693,7 @@ for (const h of [17, 28, 39, 24, 52, 66, 39, 25, 45, 56, 30, 21, 14]) {
 }
 lesson();
 changeView('listening');
+bindGeminiWake(liveDialog);
 try {
   boot = await api('boot');
   liveModels.refresh();

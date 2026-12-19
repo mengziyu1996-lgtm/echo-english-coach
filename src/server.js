@@ -13,6 +13,8 @@ const assets = new Set([
   'models.js',
   'model-id.js',
   'models.css',
+  'gemini-app.css',
+  'gemini-app.js',
   'vocabulary.js',
   'vocab-engine.js',
   'word-bank.js',

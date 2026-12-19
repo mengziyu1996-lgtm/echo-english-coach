@@ -1,6 +1,36 @@
 // Desktop requests stay inside the WebView2 host and its private stdin/stdout pipe.
 const host = location.origin === 'https://echo.english.example' ? window.chrome?.webview : null;
 export const isDesktop = Boolean(host);
+// Unlike the SDK requests below, these two verbs stay inside the native window.
+// Never route a launch through HTTP or the Node worker.
+export function bindGeminiWake(callback) {
+  if (!host) return;
+  host.addEventListener('message', (e) => {
+    if (e.data === 'echo:gemini:wake') callback();
+  });
+  host.postMessage('echo:gemini:ready');
+}
+export function geminiApp(action) {
+  if (!host || !['open', 'check'].includes(action)) return Promise.resolve('unavailable');
+  return new Promise((resolve) => {
+    const prefix = 'echo:gemini:' + action + ':';
+    function finish(status) {
+      clearTimeout(timer);
+      host.removeEventListener('message', receive);
+      resolve(status);
+    }
+    function receive({ data }) {
+      if (typeof data === 'string' && data.startsWith(prefix)) finish(data.slice(prefix.length));
+    }
+    const timer = setTimeout(() => finish('failed'), 12000);
+    host.addEventListener('message', receive);
+    try {
+      host.postMessage('echo:gemini:' + action);
+    } catch {
+      finish('failed');
+    }
+  });
+}
 const pending = new Map();
 let seq = 0;
 const failure = (text) => Object.assign(new Error(text), { publicMessage: text });

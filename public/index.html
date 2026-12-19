@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="/models.css" />
     <link rel="stylesheet" href="/vocabulary.css" />
     <link rel="stylesheet" href="/checkin.css" />
+    <link rel="stylesheet" href="/gemini-app.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -221,9 +222,44 @@
       <section class="card studioMain">
         <div class="between studioHead">
           <h1>Gemini Live</h1>
+          <div class="geminiModes" id="geminiModes" role="group" aria-label="练习入口" hidden>
+            <button id="useGeminiApp" aria-pressed="true">官方应用</button>
+            <button id="useLiveApi" aria-pressed="false">API 通话</button>
+          </div>
           <span id="linkState">尚未连接</span>
         </div>
-        <div class="studioBody">
+        <div id="appPractice" hidden>
+          <div class="geminiIntro">
+            <div class="appSymbol" aria-hidden="true"><i data-i="wave"></i></div>
+            <h2>用 Gemini 练英语</h2>
+            <p>沿用 Gemini 桌面应用的登录账号，无需 API 密钥。</p>
+          </div>
+          <div class="appBrief">
+            <div class="between">
+              <strong>练习指令</strong>
+              <span id="appTopic"></span>
+            </div>
+            <p id="appPrompt" lang="en" tabindex="0"></p>
+          </div>
+          <div class="appButtons">
+            <button id="openGemini" class="primary"><i data-i="arrow"></i>唤醒 Gemini</button>
+            <button id="copyGemini" class="border"><i data-i="copy"></i>复制练习指令并打开</button>
+          </div>
+          <p class="appNote">复制后，在 Gemini 按 Ctrl + V 粘贴指令。实时通话需在应用内点 Live。</p>
+          <div class="appOutcome" aria-live="polite">
+            <span id="appStatus"></span>
+            <a
+              id="geminiDownload"
+              href="https://gemini.google/desktop/"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+              >获取官方应用 ↗</a
+            >
+          </div>
+          <button class="link" id="appComplete" hidden><i data-i="tick"></i>练完了，记录本次练习</button>
+        </div>
+        <div class="studioBody" id="apiPractice">
           <div id="aura"><div id="bars"></div></div>
           <h2 id="liveHeadline">开口练习英语</h2>
           <p class="liveNote" id="liveSub">可以随时打断、追问，或让对方说慢一点。</p>

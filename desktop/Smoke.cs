@@ -51,6 +51,20 @@ internal sealed partial class EchoWindow
                 }
                 await Expect(core,@"navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.AudioWorkletNode && window.isSecureContext",5);
                 Log("Secure microphone and worklet APIs available");
+                await Expect(core,@"document.querySelector('#appPractice').offsetWidth>0 && document.querySelector('#liveKey').offsetWidth===0 && !document.querySelector('#appStatus').innerText.includes('正在')",85);
+                Log("Gemini: "+await core.ExecuteScriptAsync("document.querySelector('#appStatus').textContent"));
+                await Take(core,"official");
+                await core.ExecuteScriptAsync("document.querySelector('#useLiveApi').click()");
+                await Expect(core,@"document.querySelector('#startLive').offsetWidth>0 && document.querySelector('#appPractice').offsetWidth===0",10);
+                await Take(core,"apiCall");
+                await core.ExecuteScriptAsync("document.querySelector('#useGeminiApp').click()");
+                await Expect(core,@"document.querySelector('#appPractice').offsetWidth>0",10);
+                if(Array.IndexOf(Environment.GetCommandLineArgs(),"--test-gemini")>=0){
+                    await core.ExecuteScriptAsync(@"document.querySelector('[data-view=conversation]').click();document.querySelector('#input').value='/live';document.querySelector('#form').requestSubmit()");
+                    await Expect(core,@"!document.querySelector('#appComplete').hidden && document.querySelector('#appPractice').offsetWidth>0 && document.querySelector('#call').hidden",90);
+                    Log("Official app /live: "+await core.ExecuteScriptAsync("document.querySelector('#appStatus').textContent"));
+                    await Take(core,"launched");
+                }
                 await core.ExecuteScriptAsync(@"document.querySelector('#router').click()");
                 await Expect(core,@"document.querySelectorAll('.route').length===5 && !document.querySelector('#refreshModels').disabled",90);
                 Log(await core.ExecuteScriptAsync(@"Array.from(document.querySelectorAll('.modelField select')).map(s=>[s.id,s.options.length])"));

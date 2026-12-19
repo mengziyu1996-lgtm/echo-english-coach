@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Echo 英语陪练")]
 [assembly: AssemblyProduct("Echo English")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 internal static class Program
 {
@@ -23,7 +23,7 @@ internal static class Program
     public static string Data;
     public static bool Live;
     public static EventWaitHandle ShowLive;
-    public const string Title = "Echo · 英语陪练 1.3";
+    public const string Title = "Echo · 英语陪练 1.4";
     [STAThread]
     public static void Main(string[] args)
     {
@@ -41,14 +41,14 @@ internal static class Program
 #if ECHO_TEST
                 @"Local\EchoEnglishLive_927CB88B_test"))
 #else
-                @"Local\EchoEnglishLive_927CB88B_app13"))
+                @"Local\EchoEnglishLive_927CB88B_app14"))
 #endif
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset,
                 @"Local\EchoEnglishWindow_927CB88B" +
 #if ECHO_TEST
                 "_test",
 #else
-                "_app13",
+                "_app14",
 #endif
                 out own))
             {
@@ -168,7 +168,7 @@ internal sealed partial class EchoWindow : Form
     private Process worker;
     private StreamWriter pipe;
     private bool shuttingDown;
-    private bool loaded;
+    private bool loaded, geminiReady, openingGemini;
     private static readonly Encoding Utf8 = new UTF8Encoding(false);
     public EchoWindow(EventWaitHandle signal)
     {
@@ -188,11 +188,14 @@ internal sealed partial class EchoWindow : Form
         Controls.Add(view);
         wake.Interval=250;
         wake.Tick+=delegate {
-            if(loaded && Program.ShowLive.WaitOne(0))
-                view.CoreWebView2.ExecuteScriptAsync("document.querySelector('[data-view=studio]').click()");
-            if(!signal.WaitOne(0))return;
-            if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
-            Show(); Activate(); BringToFront();
+            if(signal.WaitOne(0)){
+                if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal;
+                Show(); Activate(); BringToFront();
+            }
+            if(loaded && geminiReady && (Program.Live || Program.ShowLive.WaitOne(0))){
+                Program.Live=false;
+                view.CoreWebView2.PostWebMessageAsString("echo:gemini:wake");
+            }
         };
         wake.Start();
         Shown+=async delegate {
@@ -229,10 +232,11 @@ internal sealed partial class EchoWindow : Form
         core.Settings.IsGeneralAutofillEnabled=false;
         core.Settings.IsWebMessageEnabled=true;
         core.Settings.IsBuiltInErrorPageEnabled=false;
-        core.NavigationStarting+=(s,e)=>{if(e.Uri!=Home)e.Cancel=true;};
+        core.NavigationStarting+=(s,e)=>{if(e.Uri!=Home)e.Cancel=true;else{loaded=false;geminiReady=false;}};
         core.NewWindowRequested+=(s,e)=>{
             e.Handled=true;
-            if(e.IsUserInitiated && e.Uri=="https://aistudio.google.com/apikey")
+            if(e.IsUserInitiated && (e.Uri=="https://aistudio.google.com/apikey" ||
+                e.Uri=="https://gemini.google/desktop/"))
             {
                 try{ Process.Start(new ProcessStartInfo(e.Uri){UseShellExecute=true}); }catch{}
             }
@@ -247,6 +251,12 @@ internal sealed partial class EchoWindow : Form
             if(e.Source!=Home||core.Source!=Home)return;
             var json=e.WebMessageAsJson;
             if(json.Length>160000 || json.IndexOfAny(new char[]{'\r','\n'})>=0)return;
+            // The only native launch command is a literal string. No caller-supplied
+            // paths, arguments, account details or study content cross this channel.
+            if(json=="\"echo:gemini:ready\""){geminiReady=true;return;}
+            if(json=="\"echo:gemini:check\""){HandleGemini(false);return;}
+            if(json=="\"echo:gemini:open\""){HandleGemini(true);return;}
+            if(!json.StartsWith("{",StringComparison.Ordinal))return;
             try
             {
                 if(pipe==null || worker.HasExited){SendUnavailable();return;}
@@ -263,6 +273,18 @@ internal sealed partial class EchoWindow : Form
         HookTests(core);
 #endif
         core.Navigate(Home);
+    }
+    private async void HandleGemini(bool launch)
+    {
+        if(launch && openingGemini)return;
+        if(launch)openingGemini=true;
+        string result="failed";
+        try{
+            result=await System.Threading.Tasks.Task.Run(()=>launch?GeminiLauncher.Open():GeminiLauncher.Check());
+        }catch(Exception){}
+        finally{if(launch)openingGemini=false;}
+        if(shuttingDown || IsDisposed || view.CoreWebView2==null || view.CoreWebView2.Source!=Home)return;
+        view.CoreWebView2.PostWebMessageAsString("echo:gemini:"+(launch?"open:":"check:")+result);
     }
     private void SendUnavailable()
     {
@@ -302,7 +324,7 @@ internal sealed partial class EchoWindow : Form
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardOutputEncoding=Utf8,StandardErrorEncoding=Utf8
         };
-        info.EnvironmentVariables["ECHO_START_LIVE"]=Program.Live?"1":"0";
+        info.EnvironmentVariables["ECHO_START_LIVE"]="0";
         info.EnvironmentVariables.Remove("NODE_OPTIONS");
         info.EnvironmentVariables.Remove("NODE_PATH");
         worker=new Process();

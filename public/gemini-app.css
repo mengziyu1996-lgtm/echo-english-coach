@@ -1,0 +1,177 @@
+.geminiModes {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #f1f4ef;
+  border-radius: 18px;
+  padding: 4px;
+}
+.geminiModes button {
+  padding: 6px 13px;
+  color: var(--sub);
+  font-size: 13px;
+  border-radius: 16px;
+}
+.geminiModes button[aria-pressed='true'] {
+  color: var(--brand);
+  background: white;
+  box-shadow: 0 1px 4px #194e3920;
+}
+#appPractice {
+  padding: 25px 36px 24px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+.geminiIntro h2 {
+  font-size: 24px;
+  letter-spacing: -0.5px;
+  margin: 16px 0 5px;
+}
+.geminiIntro p {
+  font-size: 14px;
+  color: var(--sub);
+}
+.appSymbol {
+  color: #fff;
+  display: grid;
+  place-items: center;
+  border-radius: 28px;
+  width: 70px;
+  height: 70px;
+  margin: 6px auto 0;
+  background: linear-gradient(145deg, #448f76, #0b5142 86%);
+  box-shadow: 0 0 0 7px #edf6f0;
+}
+.appSymbol svg {
+  width: 40px;
+  height: 40px;
+}
+.appBrief {
+  width: min(100%, 540px);
+  margin: 4px auto 1px;
+  padding: 17px 20px;
+  border: 1px solid #dce9dd;
+  background: #f3f8f2;
+  border-radius: 16px;
+  text-align: left;
+}
+.appBrief strong {
+  font-size: 14px;
+  color: var(--dark);
+}
+#appTopic {
+  font-size: 13px;
+  color: #557463;
+}
+#appPrompt {
+  font:
+    16px/1.6 'Segoe UI',
+    sans-serif;
+  margin-top: 8px;
+  user-select: text;
+  color: #28483d;
+}
+.appButtons {
+  display: grid;
+  grid-template-columns: 1fr 1.14fr;
+  gap: 12px;
+  width: min(100%, 540px);
+}
+.appButtons button {
+  padding: 13px 10px;
+  font-size: 15px;
+}
+#copyGemini {
+  color: var(--brand);
+}
+.appNote,
+.appOutcome {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--sub);
+  max-width: 540px;
+}
+.appNote {
+  text-align: left;
+}
+.appOutcome {
+  color: var(--brand);
+}
+.appOutcome.problem {
+  color: #9b4328;
+}
+#geminiDownload {
+  margin-left: 5px;
+  color: var(--brand);
+}
+#appComplete {
+  margin-top: -6px;
+}
+#studio[data-entry='app'] .liveModelGroup,
+#studio[data-entry='app'] #linkState,
+#studio[data-entry='app'] .studioFoot,
+#studio[data-entry='app'] #captions,
+#studio[data-entry='app'] #apiPractice {
+  display: none;
+}
+@media (max-height: 780px) and (min-width: 801px) {
+  #appPractice {
+    padding: 17px 25px;
+    gap: 12px;
+  }
+  .appSymbol {
+    width: 56px;
+    height: 56px;
+    border-radius: 22px;
+  }
+  .geminiIntro h2 {
+    font-size: 21px;
+  }
+  .appBrief {
+    padding: 14px 18px;
+  }
+}
+@media (max-width: 950px) {
+  .studioHead {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #appPractice {
+    padding: 22px 20px;
+    gap: 14px;
+  }
+  .appButtons button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 565px) {
+  .geminiModes button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  #appPractice {
+    padding: 18px 15px;
+  }
+  .appSymbol {
+    display: none;
+  }
+  .geminiIntro h2 {
+    margin: 0 0 5px;
+    font-size: 20px;
+  }
+  .appButtons {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .appBrief {
+    padding: 13px;
+  }
+  #appPrompt {
+    font-size: 15px;
+  }
+}

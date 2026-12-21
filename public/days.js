@@ -19,12 +19,14 @@ export function monthGrid(month) {
 
 export const kinds = ['word', 'listening', 'reading', 'conversation', 'writing', 'live', 'review'];
 export const maxGoal = 8000;
+export const validTimestamp = (value) =>
+  Number.isSafeInteger(value) && value >= 0 && value <= 8_640_000_000_000_000;
 const validGoal = (n) => Number.isInteger(n) && n >= 1 && n <= maxGoal;
 const validDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day) && moveDay(day, 0) === day;
 
 // Only keep opaque fingerprints for de-duplication. Never write a sentence,
 // recording, or dictionary entry into the check-in history.
-function fingerprint(value) {
+export function fingerprint(value) {
   let a = 0x811c9dc5,
     b = 0x9e3779b9;
   for (let i = 0; i < value.length; i++) {
@@ -37,6 +39,8 @@ export class StudyLog {
   constructor(data, clock = () => new Date()) {
     this.clock = clock;
     this.goal = validGoal(data?.goal) ? data.goal : 10;
+    if (validGoal(data?.goal) && validTimestamp(data.goalUpdatedAt))
+      this.goalUpdatedAt = data.goalUpdatedAt;
     this.days = Object.create(null);
     for (const [day, entry] of Object.entries(data?.days || {})) {
       if (!validDay(day)) continue;
@@ -51,7 +55,13 @@ export class StudyLog {
     for (const [day, ids] of Object.entries(data?.seen || {})) {
       if (this.days[day] && Array.isArray(ids)) {
         this.seen[day] = new Set(
-          ids.filter((s) => typeof s === 'string' && /^[a-z0-9]{1,7}-[a-z0-9]{1,7}$/.test(s)),
+          ids.filter(
+            (s) =>
+              typeof s === 'string' &&
+              /^(?:(?:word|listening|reading|conversation|writing|live|review)\.)?[a-z0-9]{1,7}-[a-z0-9]{1,7}$/.test(
+                s,
+              ),
+          ),
         );
       }
     }
@@ -67,7 +77,12 @@ export class StudyLog {
     for (const day of Object.keys(this.seen)) {
       if (day >= from && this.seen[day].size) seen[day] = [...this.seen[day]];
     }
-    return { goal: this.goal, days: this.days, seen };
+    return {
+      goal: this.goal,
+      ...(validTimestamp(this.goalUpdatedAt) && { goalUpdatedAt: this.goalUpdatedAt }),
+      days: this.days,
+      seen,
+    };
   }
   summary() {
     const today = this.today();
@@ -83,15 +98,19 @@ export class StudyLog {
   record(kind, id) {
     if (!kinds.includes(kind)) return false;
     const day = this.today();
+    let token;
     if (id != null) {
       if (typeof id !== 'string' && !Number.isSafeInteger(id)) return false;
       const key = String(id).trim().toLowerCase();
       if (!key) return false;
-      const token = fingerprint(kind + '|' + key);
-      const seen = (this.seen[day] ||= new Set());
-      if (seen.has(token)) return false;
-      seen.add(token);
+      token = fingerprint(kind + '|' + key);
     } else if (kind === 'word') return false;
+    else token = fingerprint(crypto.randomUUID());
+    // A kind prefix lets two devices union a day's distinct activities.
+    // Accept older, unprefixed IDs too when upgrading in the middle of a day.
+    const seen = (this.seen[day] ||= new Set());
+    if (seen.has(token) || seen.has(kind + '.' + token)) return false;
+    seen.add(kind + '.' + token);
     const entry = (this.days[day] ||= { done: false, counts: {} });
     entry.counts[kind] = (entry.counts[kind] || 0) + 1;
     if (entry.counts.word >= this.goal) entry.done = true;
@@ -100,6 +119,7 @@ export class StudyLog {
   setGoal(n) {
     if (!validGoal(n) || this.goal === n) return false;
     this.goal = n;
+    this.goalUpdatedAt = Date.now();
     const entry = this.days[this.today()];
     if (entry?.counts.word >= n) entry.done = true;
     return true;

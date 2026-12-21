@@ -1,6 +1,14 @@
 // Desktop requests stay inside the WebView2 host and its private stdin/stdout pipe.
 const host = location.origin === 'https://echo.english.example' ? window.chrome?.webview : null;
 export const isDesktop = Boolean(host);
+export function onSyncFlush(callback) {
+  host?.addEventListener('message', ({ data }) => {
+    if (data === 'echo:sync:flush') callback();
+  });
+}
+export function setSyncStatus(status) {
+  if (['waiting', 'saved', 'failed', 'off'].includes(status)) host?.postMessage('echo:sync:' + status);
+}
 // Unlike the SDK requests below, these two verbs stay inside the native window.
 // Never route a launch through HTTP or the Node worker.
 export function bindGeminiWake(callback) {
@@ -57,7 +65,7 @@ export function desktopRequest(path, data, signal) {
       host.postMessage({ id, path: 'cancel' });
       finish({ ok: false, error: signal?.aborted ? '已取消。' : '后台响应超时，请重试。' });
     }
-    const timer = setTimeout(cancel, path === 'ask' ? 195000 : 25000);
+    const timer = setTimeout(cancel, path === 'ask' ? 195000 : path === 'sync' ? 120000 : 25000);
     if (signal?.aborted) return cancel();
     pending.set(id, finish);
     signal?.addEventListener('abort', cancel, { once: true });

@@ -1,0 +1,360 @@
+.wordDesk {
+  container-type: inline-size;
+}
+.wordMeta {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.wordCardActions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
+}
+.wordCardActions .link {
+  font-size: 13px;
+}
+.wordDetails {
+  gap: 5px;
+}
+.wordDetails svg {
+  width: 16px;
+  height: 16px;
+}
+.wordDesk[data-mode='curve'] .wordBody {
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+}
+.curvePanel {
+  font-variant-numeric: tabular-nums;
+}
+.curveHeading {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.curveSwitch {
+  display: flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: #edf3ed;
+}
+.curveOption {
+  padding: 5px 13px;
+  font-size: 13px;
+  color: #586f64;
+  border-radius: 8px;
+}
+.curveOption[aria-pressed='true'],
+.curveOption[aria-pressed='true']:hover {
+  background: white;
+  box-shadow: 0 1px 4px #1c4b3721;
+  color: var(--brand);
+  font-weight: 650;
+}
+.curveStats,
+.curveStats h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+.curveStats {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 13px;
+  margin: 15px 0 5px;
+}
+.curveStats h2 {
+  font-size: 15px;
+  font-weight: 550;
+}
+.curveStats strong {
+  color: var(--brand);
+  font:
+    650 28px/1.2 'Segoe UI',
+    sans-serif;
+  letter-spacing: -0.8px;
+}
+
+/* The SVG and the interactive date columns use the same plot bounds. */
+.curveChart {
+  padding: 32px 18px 30px 42px;
+  color: var(--sub);
+  font-size: 12px;
+  --curve-ink: #237b60;
+}
+.curvePlot {
+  position: relative;
+  height: 145px;
+}
+.curveTick {
+  position: absolute;
+  width: 100%;
+  border-bottom: 1px dashed #dfe9e1;
+}
+.curveTick:first-child {
+  border-bottom-style: solid;
+}
+.curveTick span {
+  position: absolute;
+  left: -40px;
+  width: 33px;
+  text-align: right;
+  transform: translateY(-50%);
+}
+.curvePlot svg,
+.curveTargets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.curveFill {
+  fill: #41a6781a;
+}
+.curveLine {
+  fill: none;
+  stroke: var(--curve-ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.curveTargets {
+  display: flex;
+}
+.curvePoint {
+  position: relative;
+  height: 100%;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: visible;
+  font-size: inherit;
+  font-weight: 400;
+}
+.curvePoint:hover:not(:disabled) {
+  background: #18734b0a;
+}
+.curvePoint:active:not(:disabled) {
+  transform: none;
+}
+.curvePoint[aria-pressed='true'] {
+  background: #18734b0d;
+  color: var(--brand);
+  font-weight: 650;
+  z-index: 1;
+}
+.curvePoint[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  border-left: 1px dashed #52937788;
+}
+.curvePoint small,
+.curveDot,
+.curveDot b {
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+}
+.curvePoint small {
+  top: calc(100% + 9px);
+  transform: translateX(-50%);
+  font-size: inherit;
+}
+.curveDot {
+  transform: translate(-50%, 50%);
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--curve-ink);
+  background: white;
+  border-radius: 50%;
+}
+.curveDense .curveDot {
+  width: 6px;
+  height: 6px;
+}
+.curvePoint[aria-pressed='true'] .curveDot,
+.curvePoint:hover .curveDot {
+  background: var(--curve-ink);
+  box-shadow: 0 0 0 3px #28846135;
+}
+.curveDot b {
+  bottom: 100%;
+  transform: translate(-50%, -5px);
+  color: var(--brand);
+  line-height: 1.3;
+  text-shadow:
+    0 0 3px white,
+    0 0 5px white;
+}
+
+.curveInspect {
+  background: var(--air);
+  border-radius: 14px;
+  margin-top: 12px;
+  padding: 12px 15px;
+}
+.curveDay,
+.curveChips,
+.curvePages {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+}
+.curveDay {
+  font-size: 14px;
+}
+.curveDay b {
+  color: var(--brand);
+}
+.curveDay small {
+  color: #a54d26;
+}
+.curveChips {
+  margin-top: 7px;
+  gap: 6px;
+  min-height: 32px;
+}
+.curveWord {
+  background: white;
+  border: 1px solid #dce8de;
+  color: var(--brand);
+  padding: 5px 10px;
+  font-size: 13px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.curvePages {
+  margin-left: auto;
+  gap: 2px;
+}
+.curvePages small,
+.curveWord small,
+.curveEmpty small,
+.curveHint {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+.curveWord small {
+  white-space: nowrap;
+}
+.curvePanel > .curveHint {
+  margin-top: 10px;
+}
+.curveEmpty {
+  margin-top: 18px;
+  border-radius: 16px;
+  background: var(--air);
+  padding: 28px 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+.curveEmpty p {
+  color: var(--sub);
+  font-size: 14px;
+  margin-top: 5px;
+}
+.curveSteps {
+  display: flex;
+  align-items: center;
+  max-width: 390px;
+  margin: 22px auto 9px;
+  background: linear-gradient(#bbd8c7, #bbd8c7) center / 90% 2px no-repeat;
+}
+.curveSteps b {
+  display: grid;
+  place-items: center;
+  width: min(12%, 36px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--brand);
+  font-size: 14px;
+}
+.curveSteps b + b {
+  margin-left: auto;
+}
+.wordDesk[data-mode='curve'] .wordFoot {
+  flex-direction: row;
+  justify-content: space-between;
+  font-size: 14px;
+}
+#curveStart i {
+  order: 1;
+}
+@container (max-width: 455px) {
+  .wordDesk[data-mode='curve'] .wordBody,
+  .wordDesk[data-mode='curve'] .wordFoot {
+    padding-inline: 15px;
+  }
+  .wordBar {
+    padding-inline: 14px;
+    gap: 8px;
+  }
+  .wordTabs {
+    gap: 12px;
+  }
+  .wordTab {
+    font-size: 14px;
+  }
+  .wordCardActions .link {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .curveOption {
+    padding-inline: 9px;
+  }
+  .curveStats {
+    font-size: 12px;
+  }
+  .curveInspect {
+    padding: 11px;
+  }
+  .curvePoint {
+    font-size: 11px;
+  }
+  .curveDense .curveDot {
+    width: 5px;
+    height: 5px;
+  }
+  .curveSteps b,
+  .wordDesk[data-mode='curve'] .wordFoot {
+    font-size: 13px;
+  }
+  #curveStart {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+@container (max-width: 350px) {
+  .wordBar {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .wordTabs {
+    gap: 7px;
+  }
+  .wordTab {
+    font-size: 12px;
+  }
+  .wordAuto {
+    gap: 3px;
+  }
+  .curveOption {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .curvePoint {
+    font-size: 10px;
+  }
+  .curveDay {
+    font-size: 13px;
+    column-gap: 6px;
+  }
+}

@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Echo 英语陪练")]
 [assembly: AssemblyProduct("Echo English")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 
 internal static class Program
 {
@@ -23,7 +23,7 @@ internal static class Program
     public static string Data;
     public static bool Live;
     public static EventWaitHandle ShowLive;
-    public const string Title = "Echo · 英语陪练 1.5";
+    public const string Title = "Echo · 英语陪练 1.6";
     [STAThread]
     public static void Main(string[] args)
     {
@@ -41,14 +41,14 @@ internal static class Program
 #if ECHO_TEST
                 @"Local\EchoEnglishLive_927CB88B_test"))
 #else
-                @"Local\EchoEnglishLive_927CB88B_app15"))
+                @"Local\EchoEnglishLive_927CB88B_app16"))
 #endif
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset,
                 @"Local\EchoEnglishWindow_927CB88B" +
 #if ECHO_TEST
                 "_test",
 #else
-                "_app15",
+                "_app16",
 #endif
                 out own))
             {
@@ -169,6 +169,7 @@ internal sealed partial class EchoWindow : Form
     private StreamWriter pipe;
     private bool shuttingDown;
     private bool loaded, geminiReady, openingGemini;
+    private bool syncWaiting, finishingSync;
     private static readonly Encoding Utf8 = new UTF8Encoding(false);
     public EchoWindow(EventWaitHandle signal)
     {
@@ -250,7 +251,7 @@ internal sealed partial class EchoWindow : Form
         core.WebMessageReceived+=(s,e)=>{
             if(e.Source!=Home||core.Source!=Home)return;
             var json=e.WebMessageAsJson;
-            if(json.Length>160000 || json.IndexOfAny(new char[]{'\r','\n'})>=0)return;
+            if(json.Length>17*1024*1024 || (json.Length>160000 && !json.StartsWith("{",StringComparison.Ordinal)) || json.IndexOfAny(new char[]{'\r','\n'})>=0)return;
             if(json.StartsWith("\""+VoicePrefix,StringComparison.Ordinal)){
                 HandleVoice(e.TryGetWebMessageAsString());
                 return;
@@ -260,6 +261,15 @@ internal sealed partial class EchoWindow : Form
             if(json=="\"echo:gemini:ready\""){geminiReady=true;return;}
             if(json=="\"echo:gemini:check\""){HandleGemini(false);return;}
             if(json=="\"echo:gemini:open\""){HandleGemini(true);return;}
+            if(json.StartsWith("\"echo:sync:",StringComparison.Ordinal)){
+                string status=e.TryGetWebMessageAsString();
+                syncWaiting=status=="echo:sync:waiting";
+                Text=Program.Title+(syncWaiting?(finishingSync?" · 正在同步，完成后关闭":" · 进度待同步"):
+                    status=="echo:sync:saved"?" · 进度已同步":
+                    status=="echo:sync:failed"?" · 同步未完成":"");
+                if(finishingSync && !syncWaiting)BeginInvoke((Action)Close);
+                return;
+            }
             if(!json.StartsWith("{",StringComparison.Ordinal))return;
             try
             {
@@ -303,7 +313,7 @@ internal sealed partial class EchoWindow : Form
             BeginInvoke((Action)delegate{
                 if(shuttingDown || view.CoreWebView2==null || view.CoreWebView2.Source!=Home)return;
                 if(line==null)SendUnavailable();
-                else if(line.StartsWith("{") && line.Length<500000)
+                else if(line.StartsWith("{") && line.Length<17*1024*1024)
                     view.CoreWebView2.PostWebMessageAsJson(line);
             });
         }catch(InvalidOperationException){}
@@ -331,6 +341,7 @@ internal sealed partial class EchoWindow : Form
         info.EnvironmentVariables["ECHO_START_LIVE"]="0";
 #if ECHO_TEST
         info.EnvironmentVariables["ECHO_NO_DAILY"]="1";
+        info.EnvironmentVariables.Remove("ECHO_CONNECT_OWNER");
 #endif
         info.EnvironmentVariables.Remove("NODE_OPTIONS");
         info.EnvironmentVariables.Remove("NODE_PATH");
@@ -345,6 +356,23 @@ internal sealed partial class EchoWindow : Form
             worker.BeginOutputReadLine();
             worker.BeginErrorReadLine();
         }catch(System.ComponentModel.Win32Exception){pipe=null;}
+    }
+    // Give a pending batch a chance to finish. Closing again, logging off,
+    // or a network timeout always lets the user leave with the local copy.
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+        if(e.Cancel || finishingSync || !syncWaiting || !loaded || e.CloseReason!=CloseReason.UserClosing)return;
+        if(view.CoreWebView2==null || view.CoreWebView2.Source!=Home || pipe==null)return;
+        finishingSync=true;
+        e.Cancel=true;
+        Text=Program.Title+" · 正在同步，完成后关闭";
+        var deadline=new System.Windows.Forms.Timer { Interval=15000 };
+        deadline.Tick+=(s,args)=>{deadline.Dispose();if(!IsDisposed)Close();};
+        FormClosed+=(s,args)=>deadline.Dispose();
+        deadline.Start();
+        try { view.CoreWebView2.PostWebMessageAsString("echo:sync:flush"); }
+        catch(InvalidOperationException){e.Cancel=false;}
     }
     protected override void OnFormClosed(FormClosedEventArgs e)
     {

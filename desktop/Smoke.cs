@@ -67,6 +67,18 @@ internal sealed partial class EchoWindow
                         await Expect(core,"document.querySelector('#wordGoal') && !document.querySelector('#wordGoal').hidden",10);
                         await Take(core,"dailyGoals");
                         await core.ExecuteScriptAsync("document.querySelector('#close').click()");
+                        await core.ExecuteScriptAsync("document.querySelector('#editWordPlan').click()");
+                        await Expect(core,"document.querySelector('#planReview').value==='60' && document.querySelector('#planLearn').value==='30'",10);
+                        await Take(core,"plan");
+                        await core.ExecuteScriptAsync("document.querySelector('#close').click(); document.querySelector('[data-rate=good]').click(); document.querySelector('[data-word-mode=curve]').click()");
+                        await Expect(core,"document.querySelectorAll('.curvePoint').length===7",10);
+                        await Take(core,"curve");
+                        await core.ExecuteScriptAsync("document.querySelector('.curveWord').click()");
+                        await Expect(core,"document.querySelector('dialog').open",10);
+                        await core.ExecuteScriptAsync("document.querySelector('#close').click(); document.querySelector('#dailyCheckin').click()");
+                        await Expect(core,"document.querySelector('#githubSync').offsetWidth>0",10);
+                        await Take(core,"syncSettings");
+                        await core.ExecuteScriptAsync("document.querySelector('#close').click()");
                     }
                     Log(page+" loaded");
                 }

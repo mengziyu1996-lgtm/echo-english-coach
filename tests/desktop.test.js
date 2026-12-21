@@ -58,6 +58,35 @@ test('Desktop executable writes only NDJSON, starting with ready and one-shot bo
   );
 });
 
+test('Desktop binds sync once, passes large snapshots only to sync and handles cancellation', async (t) => {
+  let seen;
+  const syncer = {
+    account: async () => ({ owner: 'student' }),
+    sync: async (snapshot, { owner, create, signal }) => {
+      seen = { snapshot, owner, create, signal };
+      return new Promise((resolve) => signal.addEventListener('abort', resolve));
+    },
+  };
+  const { send, messages } = session(t, { env: { ECHO_CONNECT_OWNER: 'student' }, syncer });
+  send(1, 'boot');
+  send(2, 'boot');
+  send(3, 'syncAccount');
+  const snapshot = { records: 'x'.repeat(200000) };
+  send(4, 'sync', { snapshot, owner: 'student', create: true });
+  await tick();
+  assert.equal(messages[0].result.initial.syncOwner, 'student');
+  assert.deepEqual(messages[1].result.initial, {});
+  assert.deepEqual(messages[2].result, { owner: 'student' });
+  assert.deepEqual(seen.snapshot, snapshot);
+  assert.equal(seen.owner, 'student');
+  assert.equal(seen.create, true);
+  send(4, 'cancel');
+  await tick();
+  assert.ok(seen.signal.aborted);
+  assert.equal(messages.length, 4);
+  assert.equal(messages[3].ok, false);
+});
+
 test('Desktop rejects malformed or oversized frames and resumes at the next newline', async (t) => {
   const { input, messages, send } = session(t, { coach: { ask: async ({ text }) => ({ text }) } });
   input.write('{bad\n');

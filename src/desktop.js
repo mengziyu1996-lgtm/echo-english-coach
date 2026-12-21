@@ -2,8 +2,10 @@ import { pathToFileURL } from 'node:url';
 import { CoachError, createCoach } from './index.js';
 import { mintToken, createCatalog, liveOptions } from './server.js';
 import { listLiveModels } from './live-models.js';
+import { createGitHubSync } from './github-sync.js';
 
 const maxBytes = 160000;
+const maxFrame = 17 * 1024 * 1024;
 const generic = '本机服务暂时无法响应，请重试。';
 
 /** Private UTF-8 NDJSON channel to the desktop host. No HTTP listener or .env lookup. */
@@ -14,11 +16,14 @@ export function startDesktop({
   coach,
   request = fetch,
   catalog = createCatalog(),
+  syncer = createGitHubSync(),
 } = {}) {
   const key = env.ECHO_LIVE_KEY || env.GEMINI_API_KEY || '';
   const model = env.ECHO_LIVE_MODEL || 'gemini-live-1';
   let initial = env.ECHO_START_LIVE === '1' ? { live: true } : {};
   if (env.ECHO_NO_DAILY === '1') initial.daily = false;
+  if (/^[a-z0-9][a-z0-9-]{0,38}$/i.test(env.ECHO_CONNECT_OWNER || ''))
+    initial.syncOwner = env.ECHO_CONNECT_OWNER;
   const active = new Map();
   let closed = false;
 
@@ -52,7 +57,7 @@ export function startDesktop({
       initial = {};
       return send({ id, ok: true, result });
     }
-    if (!['status', 'ask', 'token', 'models', 'liveModels'].includes(path))
+    if (!['status', 'ask', 'token', 'models', 'liveModels', 'syncAccount', 'sync'].includes(path))
       return fail(id, '没有这个接口。');
     if (active.size >= 16) return fail(id, '请求过多，请稍后再试。');
     if (!['status', 'models'].includes(path) && [...active.values()].some((item) => item.path === path))
@@ -63,7 +68,14 @@ export function startDesktop({
     active.set(id, { controller, path });
     try {
       let result;
-      if (path === 'models') {
+      if (path === 'syncAccount') result = await syncer.account({ signal });
+      else if (path === 'sync')
+        result = await syncer.sync(data.snapshot, {
+          owner: data.owner,
+          create: data.create === true,
+          signal,
+        });
+      else if (path === 'models') {
         result = await catalog(data.refresh === true);
       } else if (path === 'token' || path === 'liveModels') {
         const selected = liveOptions(data, key, model);
@@ -105,6 +117,7 @@ export function startDesktop({
       return fail(0, '请求格式有误。');
     }
     const { id, path, data = {} } = message ?? {};
+    if (path !== 'sync' && length > maxBytes) return fail(0, '请求过长。');
     if (!Number.isSafeInteger(id) || id <= 0) return fail(0, '请求编号无效。');
     if (!data || typeof data !== 'object' || Array.isArray(data)) return fail(id, '请求格式有误。');
     void dispatch(id, path, data);
@@ -119,9 +132,9 @@ export function startDesktop({
       const end = chunk.indexOf('\n', start);
       const piece = chunk.slice(start, end < 0 ? chunk.length : end);
       length += Buffer.byteLength(piece);
-      if (length <= maxBytes) buffer += piece;
+      if (length <= maxFrame) buffer += piece;
       if (end < 0) return;
-      if (length > maxBytes) fail(0, '请求过长。');
+      if (length > maxFrame) fail(0, '请求过长。');
       else handle(buffer.trim());
       buffer = '';
       length = 0;

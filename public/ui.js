@@ -1,5 +1,6 @@
 import { pronounce } from './voice.js';
 const paths = {
+  curve: 'M3 4v16h18M6 14l5-6 4 4 6-8',
   cards:
     'M3 15 1.8 5.8a2 2 0 0 1 1.7-2.2L16 2m-8 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm3 10 3-7 3 7m-5-2h4',
   pen: 'm4 16 12-12 4 4L8 20l-5 1Zm10-10 4 4M14 21h7',

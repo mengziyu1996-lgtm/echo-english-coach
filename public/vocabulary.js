@@ -1,14 +1,18 @@
 import { stopSpeaking } from './voice.js';
 import { node, button, listen, mark, savedItems, speak, toast, modal } from './ui.js';
 import { providerLabel } from './models.js';
-import { nextReview, queueInfo, nextCard, readProgress, intervals } from './vocab-engine.js';
+import { nextReview, queueInfo, planForDay, dueCard, readProgress, intervals } from './vocab-engine.js';
+import { drawWordPlan } from './word-plan.js';
+import { keys, readPlan } from './progress-merge.js';
+import { drawReviewCurve } from './review-curve.js';
+import { showWordSchedule } from './word-schedule.js';
 import { wordBank } from './word-bank.js';
 import { examples } from './word-examples.js';
 
 const decks = { basic: '日常基础', common: '高频常用', advanced: '进阶核心', toefl: '托福学术' };
 const bands = { basic: '生活与家庭', common: '出行与交流', advanced: '工作与学习', toefl: '学术与考试' };
 const levels = { basic: 'A1', common: 'A2', advanced: 'B1', toefl: 'B2' };
-const key = 'echo.vocabulary.v1';
+const key = keys.vocabulary;
 const all = Object.keys(decks);
 const total = Object.values(wordBank).reduce((n, a) => n + a.length, 0);
 const english = (tag, css, text) => {
@@ -23,6 +27,29 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   } catch {}
   const state = readProgress(saved, wordBank);
   const { records } = state;
+  const curve = { days: 7, past: false, day: null };
+  const readGoals = () => {
+    try {
+      return readPlan(JSON.parse(localStorage.getItem(keys.plan)));
+    } catch {
+      return readPlan();
+    }
+  };
+  let goals = readGoals(),
+    planFocus = 'auto',
+    currentDeck = state.deck,
+    reviewOnly = false,
+    extra = false;
+  const dailyPlan = () =>
+    planForDay(
+      wordBank,
+      state.deck,
+      records,
+      progress.summary().today,
+      state.sequence,
+      goals,
+      planFocus,
+    );
   const shelf = node('aside', 'card wordShelf'),
     desk = node('section', 'card wordDesk');
   const inset = node('div', 'inset'),
@@ -72,6 +99,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     ['card', '单词卡'],
     ['spell', '听音拼写'],
     ['list', '查词表'],
+    ['curve', '复习曲线'],
   ]) {
     const tab = button(title, () => switchMode(id), 'wordTab');
     tab.dataset.wordMode = id;
@@ -85,6 +113,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   function persist() {
     try {
       localStorage.setItem(key, JSON.stringify({ ...state, records: [...records] }));
+      document.dispatchEvent(new Event('echo-sync-change'));
     } catch {
       toast('保存单词进度失败，请检查本机存储空间。');
     }
@@ -94,7 +123,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     const label = node('div', 'between wordGoalRow');
     const target = button('', () => progress.openGoal(), 'wordTarget', 'pen');
     target.id = 'wordGoalEdit';
-    target.prepend(node('span', '', '今日目标'), node('b', '', words + ' / ' + goal + ' 词'));
+    target.prepend(node('span', '', '打卡目标'), node('b', '', words + ' / ' + goal + ' 词'));
     target.title = '自定义每天打卡词数';
     const calendar = button(
       streak ? '连续 ' + streak + ' 天' : '打卡日历',
@@ -103,11 +132,31 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
       'right',
     );
     label.append(target, calendar);
-    const fill = node('progress');
-    fill.max = goal;
-    fill.value = Math.min(words, goal);
-    fill.setAttribute('aria-label', '今日已背单词');
-    plan.replaceChildren(label, fill);
+    const meters = node('div', 'wordDayPlan');
+    drawWordPlan(meters, {
+      info: dailyPlan(),
+      goals,
+      focus: planFocus,
+      onFocus(value) {
+        planFocus = value;
+        reviewOnly = false;
+        if (mode === 'list') mode = 'card';
+        next(true);
+      },
+      onSave(value) {
+        goals = { ...value, updatedAt: Date.now() };
+        try {
+          localStorage.setItem(keys.plan, JSON.stringify(goals));
+          document.dispatchEvent(new Event('echo-sync-change'));
+        } catch {
+          toast('无法保存计划，本次调整仅在当前窗口生效。');
+        }
+        reviewOnly = false;
+        planFocus = 'auto';
+        next();
+      },
+    });
+    plan.replaceChildren(meters, label);
   }
   function drawShelf() {
     deckList.replaceChildren();
@@ -117,6 +166,8 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
         '',
         () => {
           if (state.deck !== id || mode === 'list') {
+            reviewOnly = false;
+            curve.day = null;
             state.deck = id;
             persist();
             search = '';
@@ -165,7 +216,12 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   function next(play = false) {
     stop();
     single = false;
-    current = nextCard(bank(), records, progress.summary().today, state.sequence);
+    const choice = dailyPlan();
+    if (reviewOnly && !extra && choice.reviewed >= goals.review) reviewOnly = false;
+    currentDeck = reviewOnly ? state.deck : choice.deckId;
+    current = reviewOnly
+      ? dueCard(bank(), records, progress.summary().today, state.sequence)
+      : choice.card;
     turned = false;
     spelling = '';
     draw();
@@ -175,15 +231,28 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   function switchMode(id) {
     if (mode === id) return;
     stop();
+    if (id === 'curve' || id === 'list') {
+      if (reviewOnly || single) current = null;
+      reviewOnly = false;
+      single = false;
+      curve.day = null;
+    }
     mode = id;
     turned = false;
     spelling = '';
-    if (!current && mode !== 'list') return next(true);
+    if (!current && mode !== 'list' && mode !== 'curve') return next(true);
     draw();
     if (mode === 'spell' && current) speak(current[0]);
   }
+  function startCards(onlyDue) {
+    reviewOnly = onlyDue;
+    extra = onlyDue && dailyPlan().reviewed >= goals.review;
+    planFocus = 'auto';
+    mode = 'card';
+    next(true);
+  }
   function rate(rating) {
-    if (!current || !turned || mode === 'list') return;
+    if (!current || !turned || !['card', 'spell'].includes(mode)) return;
     const word = current[0],
       day = progress.summary().today;
     const r = nextReview(records.get(word), rating, day, ++state.sequence);
@@ -245,7 +314,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
         try {
           const answer = await api(
             'ask',
-            { mode: 'word', word, meaning, level: levels[state.deck], route },
+            { mode: 'word', word, meaning, level: levels[currentDeck], route },
             request.signal,
           );
           if (request.signal.aborted) return;
@@ -275,11 +344,55 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     body.replaceChildren();
     foot.replaceChildren();
     if (!current) {
+      if (reviewOnly) {
+        body.append(
+          node('h2', '', '本词书的到期词已复习完'),
+          node('p', 'wordNote', '下次复习时间已根据你的评分更新。'),
+        );
+        foot.append(
+          button('查看复习曲线', () => switchMode('curve'), 'primary', 'right'),
+          button('继续背词', () => startCards(false), 'link'),
+        );
+        return;
+      }
+      const { reviewed, learned, due, fresh } = dailyPlan();
+      const exhausted = planFocus !== 'review' && !fresh && learned < goals.learn;
+      const title = exhausted
+        ? '这本词书的新词已学完'
+        : planFocus === 'review'
+          ? reviewed >= goals.review
+            ? '今日复习已达标'
+            : '今天没有待复习的词'
+          : planFocus === 'learn'
+            ? '今日新词已达标'
+            : '今天的单词计划已完成';
       body.append(
-        node('h2', '', '本组今天的词都练过了'),
-        node('p', 'wordNote', '可以切换词书，或去词表复习易忘词。'),
+        node('h2', '', title),
+        node(
+          'p',
+          'wordNote',
+          exhausted
+            ? '选择另一本词书，继续完成今天的计划。'
+            : '已复习 ' +
+                reviewed +
+                ' 词，学习 ' +
+                learned +
+                ' 个新词。' +
+                (due ? '还有 ' + due + ' 个到期词，可留到明天。' : '已有的到期词已复习完。'),
+        ),
       );
-      foot.append(button('查看词表', () => switchMode('list'), 'primary', 'book'));
+      if (planFocus !== 'auto')
+        foot.append(button('继续今日计划', () => startCards(false), 'primary', 'right'));
+      foot.append(
+        button(
+          '查看复习曲线',
+          () => switchMode('curve'),
+          planFocus === 'auto' ? 'primary' : 'link',
+          'curve',
+        ),
+      );
+      if (planFocus === 'auto')
+        foot.append(button('去词表额外练习', () => switchMode('list'), 'link', 'book'));
       return;
     }
     const [word, ipa, zh] = current;
@@ -290,10 +403,29 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
       node(
         'span',
         '',
-        decks[state.deck] + '  /  ' + (prior ? (prior.weak ? '易忘词' : '复习') : '新词'),
+        decks[currentDeck] +
+          '  /  ' +
+          (reviewOnly
+            ? '待复习 ' + info().due + ' 词'
+            : prior
+              ? prior.weak
+                ? '易忘词'
+                : '复习'
+              : '新词'),
       ),
     );
-    if (!blind) meta.append(mark(word, zh));
+    const actions = node('div', 'wordCardActions');
+    if (reviewOnly) actions.append(button('结束复习', () => switchMode('curve'), 'link'));
+    if (!blind) {
+      const detail = button(
+        '复习详情',
+        () => showWordSchedule(current, prior, progress.summary().today),
+        'link wordDetails',
+        'curve',
+      );
+      actions.append(detail, mark(word, zh));
+    }
+    meta.append(actions);
     body.append(meta);
     const focus = node('div', 'wordFocus');
     body.append(focus);
@@ -421,6 +553,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
           () => {
             stop();
             current = item;
+            currentDeck = state.deck;
             single = true;
             turned = false;
             mode = 'card';
@@ -491,7 +624,21 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     desk.dataset.mode = mode;
     for (const t of modes.children) t.setAttribute('aria-pressed', String(mode === t.dataset.wordMode));
     autoLabel.hidden = mode !== 'card';
-    if (mode === 'list') drawList();
+    plan.hidden = mode === 'curve';
+    if (mode === 'curve')
+      drawReviewCurve({
+        body,
+        foot,
+        deck: bank(),
+        title: decks[state.deck],
+        records,
+        today: progress.summary().today,
+        view: curve,
+        onStart: () => startCards(true),
+        onLearn: () => startCards(false),
+        remaining: Math.max(0, goals.review - dailyPlan().reviewed),
+      });
+    else if (mode === 'list') drawList();
     else drawCard();
   }
   document.addEventListener('keydown', (e) => {
@@ -504,7 +651,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
       e.altKey ||
       e.metaKey ||
       e.repeat ||
-      e.target.closest?.('input,select,textarea')
+      e.target.closest?.('input,select,textarea,button:not(#wordFlip)')
     )
       return;
     if (e.code === 'Space' && !turned) {
@@ -518,16 +665,54 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   document.addEventListener('echo-book', () => {
     if (!root.hidden && mode === 'list' && filter === 'stars') drawList();
   });
+  document.addEventListener('echo-sync-applied', () => {
+    const incoming = readProgress(JSON.parse(localStorage.getItem(key)), wordBank);
+    const newGoals = readGoals();
+    const changed =
+      JSON.stringify(newGoals) !== JSON.stringify(goals) ||
+      incoming.records.size !== records.size ||
+      [...incoming.records].some(([word, r]) => JSON.stringify(records.get(word)) !== JSON.stringify(r));
+    if (!changed) return;
+    const previous = current && records.get(current[0]);
+    records.clear();
+    for (const [word, r] of incoming.records) records.set(word, r);
+    goals = newGoals;
+    state.sequence = incoming.sequence;
+    if (root.hidden) {
+      current = null;
+      return;
+    }
+    if (mode === 'list') {
+      drawShelf();
+      drawPlan();
+      drawList();
+      return;
+    }
+    if (
+      current &&
+      mode !== 'curve' &&
+      (turned || body.querySelector('#wordSpelling')?.value) &&
+      JSON.stringify(previous) === JSON.stringify(records.get(current[0]))
+    ) {
+      drawShelf();
+      drawPlan();
+      return;
+    }
+    next();
+  });
   document.addEventListener('echo-progress', () => {
     if (root.hidden) return;
     const today = progress.summary().today;
     if (today !== lastDay) {
       lastDay = today;
+      curve.day = null;
+      reviewOnly = false;
+      planFocus = 'auto';
       next();
     } else drawPlan();
   });
   document.addEventListener('echo-models', () => {
-    if (!root.hidden && turned && mode !== 'list') {
+    if (!root.hidden && turned && ['card', 'spell'].includes(mode)) {
       stop();
       drawCard();
     }
@@ -536,6 +721,11 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     resume() {
       const today = progress.summary().today;
       if (!current || today !== lastDay) {
+        if (today !== lastDay) {
+          curve.day = null;
+          reviewOnly = false;
+          planFocus = 'auto';
+        }
         lastDay = today;
         next();
       } else draw();

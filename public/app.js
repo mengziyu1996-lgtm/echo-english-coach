@@ -1,8 +1,16 @@
 import { stopSpeaking } from './voice.js';
 import { preferences, openModels, routeTitle, providerLabel, livePicker } from './models.js';
 import { initCheckin } from './checkin.js';
+import { initSync } from './progress-sync.js';
 import { initVocabulary } from './vocabulary.js';
-import { desktopRequest, isDesktop, geminiApp, bindGeminiWake } from './bridge.js';
+import {
+  desktopRequest,
+  isDesktop,
+  geminiApp,
+  bindGeminiWake,
+  onSyncFlush,
+  setSyncStatus,
+} from './bridge.js';
 import { practiceText, openOfficial, appMessage } from './gemini-app.js';
 import { initReading } from './reading.js';
 import { initWriting } from './writing.js';
@@ -15,7 +23,8 @@ import { initListening } from './listening.js';
 import { createDaily, queueCoach } from './daily.js';
 import { conferenceLive } from './conference.js';
 
-const progress = initCheckin({ trigger: $('#dailyCheckin') });
+const sync = isDesktop ? initSync({ api, onSyncFlush, setSyncStatus }) : null;
+const progress = initCheckin({ trigger: $('#dailyCheckin'), syncControl: sync?.control });
 const names = {
   ollama: 'Ollama',
   auto: '自动调度',
@@ -784,6 +793,7 @@ try {
   boot = await api('boot');
   liveModels.refresh();
   const initial = boot.initial || {};
+  sync?.start(initial.syncOwner);
   if (initial.daily === false) daily.configure(false);
   if (initial.scene) {
     conversationTouched = true;

@@ -1,5 +1,6 @@
 import { button, mark, node, toast } from './ui.js';
 import { sceneArt } from './art.js';
+import { validTimestamp } from './days.js';
 import { pronounce, stopSpeaking } from './voice.js';
 
 // Each built-in question points to a supporting passage and an exact quote.
@@ -274,29 +275,54 @@ export function initReading({ root, progress, daily, names = {} }) {
   let current = 2; // Keep the last built-in selection in the existing storage format.
   let selected,
     today,
+    refreshQuiz,
     engaged = false;
   const results = new Map();
-  try {
-    const saved = JSON.parse(localStorage.getItem(storage));
-    if (library[saved?.current] && Number.isInteger(saved.current)) current = saved.current;
-    for (const [id, answers] of Object.entries(saved?.results || {})) {
-      const count = /^\d{4}-\d{2}-\d{2}$/.test(id)
-        ? 1
-        : library.find((story) => story.level === id)?.questions.length;
-      if (
-        Array.isArray(answers) &&
-        answers.length === count &&
-        answers.every((n) => Number.isInteger(n) && n >= 0 && n < 3)
-      )
-        results.set(id, answers);
-    }
-  } catch {}
-  const save = () => {
+  const updated = new Map();
+  const validAnswers = (answers, count) =>
+    Array.isArray(answers) &&
+    answers.length === count &&
+    answers.every((n) => Number.isInteger(n) && n >= 0 && n < 3);
+  function load(initial = false) {
+    let saved;
     try {
-      localStorage.setItem(storage, JSON.stringify({ current, results: Object.fromEntries(results) }));
+      saved = JSON.parse(localStorage.getItem(storage));
+    } catch {
+      return;
+    }
+    if (initial) {
+      if (library[saved?.current] && Number.isInteger(saved.current)) current = saved.current;
+      for (const [id, answers] of Object.entries(saved?.results || {}))
+        if (/^\d{4}-\d{2}-\d{2}$/.test(id) && validAnswers(answers, 1)) results.set(id, answers);
+    }
+    updated.clear();
+    for (const { level: id, questions } of library) {
+      const answers = saved?.results?.[id];
+      const time = saved?.updated?.[id];
+      results.delete(id);
+      if (validAnswers(answers, questions.length)) {
+        results.set(id, answers);
+        updated.set(id, validTimestamp(time) ? time : 0);
+      } else if (answers === undefined && validTimestamp(time) && time > 0) updated.set(id, time);
+    }
+  }
+  load(true);
+  const save = (changedId) => {
+    if (changedId) updated.set(changedId, Date.now());
+    try {
+      localStorage.setItem(
+        storage,
+        JSON.stringify({
+          current,
+          results: Object.fromEntries(results),
+          updated: Object.fromEntries(updated),
+        }),
+      );
     } catch {
       toast('浏览器无法保存阅读进度，本次答题仍然有效。');
+      return;
     }
+    if (changedId) document.dispatchEvent(new Event('echo-sync-change'));
   };
   const score = (story) =>
     story.questions.filter((q, i) => results.get(storyId(story))?.[i] === q[2]).length;
@@ -530,7 +556,7 @@ export function initReading({ root, progress, daily, names = {} }) {
             '重新答题',
             () => {
               results.delete(id);
-              save();
+              save(story.day ? null : id);
               refresh();
               renderQuiz();
               quiz.scrollIntoView({ block: 'start' });
@@ -563,7 +589,7 @@ export function initReading({ root, progress, daily, names = {} }) {
           id,
           [...quiz.querySelectorAll('input:checked')].map((r) => Number(r.value)),
         );
-        save();
+        save(story.day ? null : id);
         refresh();
         renderQuiz();
         quiz.tabIndex = -1;
@@ -571,6 +597,7 @@ export function initReading({ root, progress, daily, names = {} }) {
         quiz.scrollIntoView({ block: 'start' });
       };
     }
+    refreshQuiz = renderQuiz;
     renderQuiz();
   }
   function sync(state) {
@@ -589,4 +616,17 @@ export function initReading({ root, progress, daily, names = {} }) {
   }
   sync(daily?.get() || {});
   daily?.subscribe(sync);
+  document.addEventListener('echo-sync-applied', () => {
+    const id = storyId(selected);
+    const before = results.get(id)?.join();
+    load();
+    refresh();
+    // Keep any in-progress answers, the article and its read-aloud controls intact.
+    if (
+      !selected.day &&
+      before !== results.get(id)?.join() &&
+      !page.querySelector('input:checked:enabled')
+    )
+      refreshQuiz();
+  });
 }

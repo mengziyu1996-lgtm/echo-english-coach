@@ -24,7 +24,7 @@ function calendarIcon() {
     '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4m8-4v4M3 10h18"/><path stroke-width="2" d="m8.5 15.5 2.5 2.3 4.8-4.8"/></svg>';
   return icon;
 }
-export function initCheckin({ trigger }) {
+export function initCheckin({ trigger, syncControl }) {
   let volatile = false;
   function read() {
     try {
@@ -65,6 +65,7 @@ export function initCheckin({ trigger }) {
     if (!fn()) return false;
     try {
       localStorage.setItem(key, JSON.stringify(log));
+      document.dispatchEvent(new Event('echo-sync-change'));
       volatile = false;
     } catch {
       volatile = true;
@@ -303,6 +304,7 @@ export function initCheckin({ trigger }) {
       footer.append(note, check);
       panel.append(footer);
     }
+    if (syncControl && draft === null) panel.append(syncControl);
     panel.append(calendar());
     if (volatile) panel.append(node('div', 'dayInvalid', '本地存储不可用，当前进度仅在此窗口有效。'));
   }
@@ -317,6 +319,10 @@ export function initCheckin({ trigger }) {
     timer = setTimeout(schedule, Math.min(3600000, midnight - now + 50));
   }
   window.addEventListener('focus', schedule);
+  document.addEventListener('echo-sync-applied', () => {
+    log = read();
+    announce();
+  });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) schedule();
   });

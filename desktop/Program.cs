@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Echo 英语陪练")]
 [assembly: AssemblyProduct("Echo English")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 internal static class Program
 {
@@ -23,7 +23,7 @@ internal static class Program
     public static string Data;
     public static bool Live;
     public static EventWaitHandle ShowLive;
-    public const string Title = "Echo · 英语陪练 1.4";
+    public const string Title = "Echo · 英语陪练 1.5";
     [STAThread]
     public static void Main(string[] args)
     {
@@ -41,14 +41,14 @@ internal static class Program
 #if ECHO_TEST
                 @"Local\EchoEnglishLive_927CB88B_test"))
 #else
-                @"Local\EchoEnglishLive_927CB88B_app14"))
+                @"Local\EchoEnglishLive_927CB88B_app15"))
 #endif
             using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset,
                 @"Local\EchoEnglishWindow_927CB88B" +
 #if ECHO_TEST
                 "_test",
 #else
-                "_app14",
+                "_app15",
 #endif
                 out own))
             {
@@ -232,7 +232,7 @@ internal sealed partial class EchoWindow : Form
         core.Settings.IsGeneralAutofillEnabled=false;
         core.Settings.IsWebMessageEnabled=true;
         core.Settings.IsBuiltInErrorPageEnabled=false;
-        core.NavigationStarting+=(s,e)=>{if(e.Uri!=Home)e.Cancel=true;else{loaded=false;geminiReady=false;}};
+        core.NavigationStarting+=(s,e)=>{if(e.Uri!=Home)e.Cancel=true;else{loaded=false;geminiReady=false;voicePage++;}};
         core.NewWindowRequested+=(s,e)=>{
             e.Handled=true;
             if(e.IsUserInitiated && (e.Uri=="https://aistudio.google.com/apikey" ||
@@ -251,6 +251,10 @@ internal sealed partial class EchoWindow : Form
             if(e.Source!=Home||core.Source!=Home)return;
             var json=e.WebMessageAsJson;
             if(json.Length>160000 || json.IndexOfAny(new char[]{'\r','\n'})>=0)return;
+            if(json.StartsWith("\""+VoicePrefix,StringComparison.Ordinal)){
+                HandleVoice(e.TryGetWebMessageAsString());
+                return;
+            }
             // The only native launch command is a literal string. No caller-supplied
             // paths, arguments, account details or study content cross this channel.
             if(json=="\"echo:gemini:ready\""){geminiReady=true;return;}
@@ -325,6 +329,9 @@ internal sealed partial class EchoWindow : Form
             StandardOutputEncoding=Utf8,StandardErrorEncoding=Utf8
         };
         info.EnvironmentVariables["ECHO_START_LIVE"]="0";
+#if ECHO_TEST
+        info.EnvironmentVariables["ECHO_NO_DAILY"]="1";
+#endif
         info.EnvironmentVariables.Remove("NODE_OPTIONS");
         info.EnvironmentVariables.Remove("NODE_PATH");
         worker=new Process();

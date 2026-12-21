@@ -84,6 +84,20 @@ export const lessons = {
       ['What do you think?', '你是怎么想的？'],
     ],
   },
+  conference: {
+    title: '学术会议',
+    name: 'Academic conference',
+    role: 'a researcher at an academic conference in the United States',
+    goal: '听出研究结论和局限，抓住提问者的意图，再用一句话确认自己的理解。',
+    opening: 'What did you make of the findings in that last talk?',
+    zh: '你怎么看刚才报告中的研究结果？',
+    reply: 'It sounds promising, but how large was the sample?',
+    phrases: [
+      ['Did I hear you right?', '我刚才听对了吗？'],
+      ['Could you go over that last point again?', '能再讲一下最后一点吗？'],
+      ['How do you account for that difference?', '你如何解释这种差异？'],
+    ],
+  },
 };
 export const first = (scene) => ({ role: 'coach', text: lessons[scene].opening, zh: lessons[scene].zh });
 export const compact = (dialog) =>

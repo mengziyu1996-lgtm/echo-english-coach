@@ -1,3 +1,4 @@
+import { stopSpeaking } from './voice.js';
 import { preferences, openModels, routeTitle, providerLabel, livePicker } from './models.js';
 import { initCheckin } from './checkin.js';
 import { initVocabulary } from './vocabulary.js';
@@ -11,6 +12,8 @@ import { lessons, levels, first, compact, liveBrief } from './lessons.js';
 import { sceneArt } from './art.js';
 import { createLive } from './live.js';
 import { initListening } from './listening.js';
+import { createDaily, queueCoach } from './daily.js';
+import { conferenceLive } from './conference.js';
 
 const progress = initCheckin({ trigger: $('#dailyCheckin') });
 const names = {
@@ -25,8 +28,15 @@ const talk = $('#talk'),
   input = $('#input'),
   hintBox = $('#hintBox');
 const state = preferences();
-let scene = 'cafe',
-  level = 'B1',
+const queuedAsk = queueCoach((data, signal) => sendRequest('ask', data, signal));
+const daily = createDaily({
+  enabledByDefault: isDesktop,
+  getRoute: () => state.route,
+  ask: (data, signal) => api('ask', data, signal),
+});
+let conversationTouched = false;
+let scene = isDesktop && daily.get().track === 'conference' ? 'conference' : 'cafe',
+  level = daily.get().level,
   dialog = [first(scene)];
 let busy = false,
   call = null,
@@ -42,7 +52,14 @@ function error(text = '') {
   $('#error').hidden = !text || active !== 'conversation';
 }
 async function api(path, data = {}, signal) {
-  if (path === 'ask') data = { ...data, models: { ...state.models } };
+  if (path === 'ask') {
+    if (data.mode !== 'daily' && daily.get().status === 'loading')
+      toast('正在生成今日练习，完成后会继续处理你的请求。');
+    return queuedAsk({ ...data, models: { ...state.models } }, signal);
+  }
+  return sendRequest(path, data, signal);
+}
+async function sendRequest(path, data, signal) {
   if (isDesktop) return desktopRequest(path, data, signal);
   let res;
   try {
@@ -121,6 +138,12 @@ function write(text = '') {
 }
 function lesson() {
   const s = lessons[scene];
+  const day = dialog[0]?.day;
+  $('#dialogHeading').textContent = day
+    ? day === daily.get().day
+      ? '今日对话'
+      : day.slice(5) + ' 对话'
+    : '情景对话';
   $('#art').innerHTML = sceneArt(scene);
   $('#title').textContent = s.title;
   $('#english').textContent = s.name;
@@ -130,37 +153,65 @@ function lesson() {
   hintBox.hidden = true;
   render();
 }
-function reset(id) {
-  window.speechSynthesis?.cancel();
+function startDialog(id, pack) {
   scene = id;
+  if (pack) level = pack.level;
   currentReview = null;
-  dialog = [first(scene)];
+  dialog = [
+    pack
+      ? {
+          role: 'coach',
+          text: pack.conversation.text,
+          hint: pack.conversation.hint,
+          day: pack.day,
+          provider: pack.provider,
+          model: pack.model,
+        }
+      : first(scene),
+  ];
+  lesson();
+}
+function reset(id, pack) {
+  stopSpeaking();
+  conversationTouched = true;
   error();
   write();
-  lesson();
+  startDialog(id, pack);
   updateStudio();
   modal.close();
 }
-function switchTo(id) {
-  if (!rounds() && !input.value.trim()) return reset(id);
+function switchTo(id, pack) {
+  if (!rounds() && !input.value.trim()) return reset(id, pack);
   show(
     id === scene ? '重新开始？' : '切换到「' + lessons[id].title + '」？',
     node('p', '', '这会清空当前对话和草稿，收藏会保留。'),
-    button('开始新对话', () => reset(id), 'primary'),
+    button('开始新对话', () => reset(id, pack), 'primary'),
   );
 }
 $('#scene').onclick = () => {
+  const pack = daily.get().pack;
   const options = Object.entries(lessons).map(([id, s]) => {
-    const b = button('', () => switchTo(id), 'sceneItem' + (scene === id ? ' selected' : ''));
+    const selected = scene === id && !dialog[0]?.day;
+    const b = button('', () => switchTo(id), 'sceneItem' + (selected ? ' selected' : ''));
     const label = node('span', '', s.title);
     label.append(node('small', '', s.goal));
     b.append(label);
-    if (id === scene) b.append(node('span', '', '当前'));
+    if (selected) b.append(node('span', '', '当前'));
     return b;
   });
+  if (pack)
+    options.unshift(
+      button(
+        '今日对话 · ' + lessons[pack.scene].title + ' · ' + pack.level,
+        () => switchTo(pack.scene, pack),
+        'sceneItem' + (dialog[0]?.day === pack.day ? ' selected' : ''),
+        'magic',
+      ),
+    );
   show('切换场景', ...options);
 };
-$('#reset').onclick = () => switchTo(scene);
+$('#reset').onclick = () =>
+  switchTo(scene, dialog[0]?.day === daily.get().day ? daily.get().pack : null);
 for (const [id, name] of Object.entries(levels)) $('#level').add(new Option(id + ' ' + name, id));
 $('#level').onchange = (e) => {
   level = e.target.value;
@@ -170,7 +221,7 @@ $('#autoSpeak').onchange = (e) => {
   if (e.target.checked) {
     const last = dialog.findLast((m) => m.role === 'coach');
     if (last) speak(last.text);
-  } else window.speechSynthesis?.cancel();
+  } else stopSpeaking();
 };
 function showHint() {
   if (!hintBox.hidden) {
@@ -254,7 +305,7 @@ async function ask(mode = 'chat') {
     if (value === '/reset') return switchTo(scene);
     dialog.push({ role: 'user', text: value });
   }
-  window.speechSynthesis?.cancel();
+  stopSpeaking();
   hintBox.hidden = true;
   busy = true;
   controller = new AbortController();
@@ -320,7 +371,7 @@ function dictation() {
     return error('当前环境不支持直接听写。' + help);
   }
   error();
-  window.speechSynthesis?.cancel();
+  stopSpeaking();
   const before = input.value.trim();
   const r = (recognition = new Speech());
   r.lang = 'en-US';
@@ -461,6 +512,7 @@ $('#appComplete').onclick = () => {
 };
 const liveKey = $('#liveKey'),
   captions = $('#captions');
+if (scene === 'conference') $('#liveMode').value = 'listen';
 for (const [id, l] of Object.entries(lessons)) $('#liveScene').add(new Option(l.title, id));
 for (const [id, l] of Object.entries(levels)) $('#liveLevel').add(new Option(id + ' ' + l, id));
 function updateStudio() {
@@ -543,7 +595,7 @@ liveKey.onkeydown = (e) => {
 };
 function startCall(secret) {
   error();
-  window.speechSynthesis?.cancel();
+  stopSpeaking();
   hintBox.hidden = true;
   let { instruction, opening } = liveBrief(scene, level, dialog);
   if ($('#liveMode').value === 'listen') {
@@ -553,6 +605,7 @@ function startCall(secret) {
       '. Scenario: ' +
       lessons[scene].name +
       '. Speak at the learner’s level. Give one new natural English story of 2 to 4 sentences, then ask ONE comprehension question in English. Wait. The learner may answer in English or Mandarin. Accept equivalent answers. If the learner asks to repeat, repeat the original passage verbatim more slowly. After their answer, give a brief explanation in Mandarin with the key English phrase, then ask if they want a new passage. Never give the answer before the attempt.';
+    if (scene === 'conference') instruction = conferenceLive(level);
     opening = 'Start the first listening exercise now.';
   }
   let spoke = false;
@@ -644,13 +697,21 @@ function startCall(secret) {
 }
 $('#hang').onclick = () => call?.stop();
 window.addEventListener('pagehide', () => {
+  daily.close();
   controller?.abort();
   recognition?.abort();
-  window.speechSynthesis?.cancel();
+  stopSpeaking();
 });
 let active = '';
 const views = {},
-  opts = { api, names, progress, getRoute: () => state.route };
+  opts = {
+    api,
+    names,
+    progress,
+    daily,
+    getRoute: () => state.route,
+    getModel: (id) => state.models[id],
+  };
 const entries = {
   listening: () => initListening(opts),
   vocabulary: () => initVocabulary({ ...opts, root: $('#vocabulary') }),
@@ -672,7 +733,7 @@ const entries = {
 };
 function changeView(id, topic, difficulty) {
   if (call || busy || recognition) return;
-  window.speechSynthesis?.cancel();
+  stopSpeaking();
   if (active !== id) views[active]?.leave?.();
   active = id;
   for (const page of document.querySelectorAll('main.wrap')) page.hidden = page.id !== id;
@@ -693,12 +754,39 @@ for (const h of [17, 28, 39, 24, 52, 66, 39, 25, 45, 56, 30, 21, 14]) {
 }
 lesson();
 changeView('listening');
+for (const page of [$('#conversation'), $('#studio')]) {
+  for (const event of ['click', 'input', 'change'])
+    page.addEventListener(
+      event,
+      () => {
+        conversationTouched = true;
+      },
+      true,
+    );
+}
+daily.subscribe(({ pack }) => {
+  if (
+    !pack ||
+    conversationTouched ||
+    dialog[0]?.day === pack.day ||
+    rounds() ||
+    busy ||
+    call ||
+    recognition ||
+    input.value.trim() ||
+    active === 'studio'
+  )
+    return;
+  startDialog(pack.scene, pack);
+});
 bindGeminiWake(liveDialog);
 try {
   boot = await api('boot');
   liveModels.refresh();
   const initial = boot.initial || {};
+  if (initial.daily === false) daily.configure(false);
   if (initial.scene) {
+    conversationTouched = true;
     ({ scene, level } = initial);
     if (['auto', 'claude', 'codex', 'gemini', 'ollama'].includes(initial.route))
       state.route = initial.route;
@@ -715,3 +803,7 @@ try {
   error(e.message);
   toast(e.message);
 }
+daily.refresh();
+document.addEventListener('echo-progress', () => {
+  if (daily.get().day !== progress.summary().today) daily.refresh();
+});

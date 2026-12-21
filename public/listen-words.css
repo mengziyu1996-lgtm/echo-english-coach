@@ -1,0 +1,68 @@
+.listenWords {
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.listenWordHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.listenWord {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  padding: 9px 0;
+  align-items: start;
+}
+.listenWord + .listenWord {
+  border-top: 1px solid var(--edge);
+}
+.listenWordMeaning {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-size: 14px;
+}
+.listenWordSay {
+  min-width: 0;
+  padding: 4px 5px;
+  margin-left: -5px;
+  text-align: left;
+  white-space: normal;
+  font-weight: 650;
+  font-size: 16px;
+  color: var(--brand);
+}
+.listenWordActions {
+  display: flex;
+  align-items: center;
+}
+.listenWordActions .link {
+  padding: 6px;
+  font-size: 13px;
+}
+.listenWord p {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+@media (max-width: 520px) {
+  .listenWordActions .link i {
+    display: none;
+  }
+  .listenWordMeaning {
+    display: grid;
+    justify-items: start;
+  }
+  .listenWord p {
+    margin-top: 4px;
+  }
+}

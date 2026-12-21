@@ -1,7 +1,8 @@
 import { button, mark, node, toast } from './ui.js';
 import { sceneArt } from './art.js';
+import { pronounce, stopSpeaking } from './voice.js';
 
-// Each question points to a supporting passage and an exact quote in that passage.
+// Each built-in question points to a supporting passage and an exact quote.
 const library = [
   {
     level: 'A1',
@@ -253,20 +254,41 @@ const english = (el) => {
   return el;
 };
 
-export function initReading({ root, progress }) {
-  let current = 2;
+const storyId = (story) => story.day || story.level;
+function dailyStory({ day, pack }, names) {
+  if (!pack?.reading || pack.day !== day) return null;
+  const { title, lines, question, options, answer, why } = pack.reading;
+  return {
+    day,
+    title,
+    level: pack.level,
+    art: pack.scene,
+    genre:
+      '每日精读 · ' + day.slice(5).replace('-', '/') + ' · ' + (names[pack.provider] || pack.provider),
+    paragraphs: lines,
+    questions: [[question, options, answer, null, null, why]],
+  };
+}
+
+export function initReading({ root, progress, daily, names = {} }) {
+  let current = 2; // Keep the last built-in selection in the existing storage format.
+  let selected,
+    today,
+    engaged = false;
   const results = new Map();
   try {
     const saved = JSON.parse(localStorage.getItem(storage));
     if (library[saved?.current] && Number.isInteger(saved.current)) current = saved.current;
-    for (const story of library) {
-      const answers = saved?.results?.[story.level];
+    for (const [id, answers] of Object.entries(saved?.results || {})) {
+      const count = /^\d{4}-\d{2}-\d{2}$/.test(id)
+        ? 1
+        : library.find((story) => story.level === id)?.questions.length;
       if (
         Array.isArray(answers) &&
-        answers.length === story.questions.length &&
+        answers.length === count &&
         answers.every((n) => Number.isInteger(n) && n >= 0 && n < 3)
       )
-        results.set(story.level, answers);
+        results.set(id, answers);
     }
   } catch {}
   const save = () => {
@@ -277,7 +299,7 @@ export function initReading({ root, progress }) {
     }
   };
   const score = (story) =>
-    story.questions.filter((q, i) => results.get(story.level)?.[i] === q[2]).length;
+    story.questions.filter((q, i) => results.get(storyId(story))?.[i] === q[2]).length;
   const shelf = node('aside', 'card shelf');
   const art = node('div', 'readArt');
   const menu = node('div', 'readMenu');
@@ -286,69 +308,83 @@ export function initReading({ root, progress }) {
   heading.append(node('h1', '', '分级精读'), stat);
   const choose = node('select');
   choose.setAttribute('aria-label', '选择精读文章');
-  choose.onchange = () => open(Number(choose.value));
-  menu.append(heading, choose);
-  const links = library.map((story, i) => {
-    const b = button(story.name, () => open(i), 'storyLink');
-    b.prepend(node('b', '', story.level));
-    b.append(node('small'));
-    menu.append(b);
-    choose.append(new Option('', String(i)));
-    return b;
-  });
+  const notice = node('p', 'readNotice');
+  notice.setAttribute('role', 'status');
+  const links = node('div');
+  menu.append(heading, notice, choose, links);
   shelf.append(art, menu);
   const page = node('article', 'card readPage');
   root.replaceChildren(shelf, page);
 
+  // A day change can happen in the middle of a read-aloud or an unfinished quiz.
+  // Keep that article available until the reader chooses to leave it.
+  for (const type of ['pointerdown', 'click', 'change', 'keydown', 'wheel'])
+    root.addEventListener(
+      type,
+      () => {
+        engaged = true;
+      },
+      { capture: true, passive: true },
+    );
+  function stories() {
+    const list = [...library];
+    if (selected.day && selected.day !== today?.day) list.unshift(selected);
+    if (today) list.unshift(today);
+    return list;
+  }
   function refresh() {
-    stat.textContent = '已完成 ' + results.size + ' / ' + library.length;
-    library.forEach((story, i) => {
-      const points = results.has(story.level) ? score(story) + '/2' : '';
-      links[i].setAttribute('aria-pressed', String(i === current));
-      links[i].lastChild.textContent = points;
-      choose.options[i].textContent = [story.level, story.name, points].join('  ');
+    const list = stories();
+    const done = list.filter((story) => results.has(storyId(story))).length;
+    stat.textContent = '已完成 ' + done + ' / ' + list.length;
+    links.replaceChildren();
+    choose.replaceChildren();
+    list.forEach((story) => {
+      const id = storyId(story);
+      const points = results.has(id) ? score(story) + '/' + story.questions.length : '';
+      const label =
+        story === today ? '今日精读' : story.name || story.day.slice(5).replace('-', '/') + ' 精读';
+      const link = button(label, () => open(story), 'storyLink');
+      link.setAttribute('aria-pressed', String(story === selected));
+      link.prepend(node('b', '', story.level));
+      link.append(node('small', '', points));
+      if (story === today) {
+        link.classList.add('todayRead');
+        link.title = story.title;
+      }
+      links.append(link);
+      choose.append(
+        new Option([story.level, label, points].join('  '), story.day || String(library.indexOf(story))),
+      );
     });
-    choose.value = String(current);
+    choose.selectedIndex = list.indexOf(selected);
+    choose.onchange = () => open(list[choose.selectedIndex]);
   }
 
   // Keep the article text on this device. Network voices are not used.
-  const synth = window.speechSynthesis;
-  synth?.getVoices();
-  let active, speech;
+  let active;
   function stop() {
     if (!active) return;
     active.setAttribute('aria-pressed', 'false');
     active.lastChild.textContent = '朗读';
     active = null;
-    speech = null;
-    synth.cancel();
+    stopSpeaking();
   }
   function read(text, control) {
     const same = active === control;
     stop();
     if (same) return;
-    const voice = synth?.getVoices().find((v) => v.localService && /^en\b/i.test(v.lang));
-    if (!voice || !window.SpeechSynthesisUtterance)
-      return toast('本机没有可用的英语语音。请安装英语语音包后重新打开页面。');
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-    utterance.rate = 0.92;
-    utterance.onend = utterance.onerror = (e) => {
-      if (speech !== utterance) return;
+    const onEnd = (error) => {
+      if (active !== control) return;
       control.setAttribute('aria-pressed', 'false');
       control.lastChild.textContent = '朗读';
       active = null;
-      speech = null;
-      if (e.error && !['canceled', 'interrupted'].includes(e.error))
+      if (error && !['canceled', 'interrupted'].includes(error))
         toast('朗读失败，请检查本机的英语语音包。');
     };
-    synth.cancel();
     active = control;
-    speech = utterance;
     control.setAttribute('aria-pressed', 'true');
     control.lastChild.textContent = '停止';
-    synth.speak(utterance);
+    pronounce(text, { localOnly: true, rate: 0.92, onEnd });
   }
   new MutationObserver(() => {
     if (root.hidden) stop();
@@ -359,9 +395,7 @@ export function initReading({ root, progress }) {
     const block = node('section', 'readBlock');
     const body = english(node('p', 'passage'));
     const zh = node('p', 'readTranslation', translation);
-    const note = node('div', 'wordNote');
-    note.append(english(node('strong', '', phrase)), node('span', '', meaning), mark(phrase, meaning));
-    zh.hidden = note.hidden = true;
+    zh.hidden = true;
     function toggle(label, target, css, icon) {
       target.id = 'rd-' + css + '-' + i;
       const b = button(
@@ -377,25 +411,39 @@ export function initReading({ root, progress }) {
       b.setAttribute('aria-expanded', 'false');
       return b;
     }
-    const quoted = '“' + phrase + '”';
-    const words = text.includes(quoted) ? quoted : phrase;
-    const pos = text.indexOf(words);
-    body.append(text.slice(0, pos), toggle(words, note, 'readWord'), text.slice(pos + words.length));
+    block.append(body);
+    if (phrase) {
+      const note = node('div', 'wordNote');
+      note.append(english(node('strong', '', phrase)), node('span', '', meaning), mark(phrase, meaning));
+      note.hidden = true;
+      const quoted = '“' + phrase + '”';
+      const words = text.includes(quoted) ? quoted : phrase;
+      const pos = text.indexOf(words);
+      body.append(text.slice(0, pos), toggle(words, note, 'readWord'), text.slice(pos + words.length));
+      block.append(note);
+    } else body.textContent = text;
     const controls = node('div', 'readTools');
     const play = button('朗读', () => read(text, play), 'readPlay', 'sound');
     play.setAttribute('aria-pressed', 'false');
     controls.append(node('small', '', '0' + (i + 1)), play, toggle('译文', zh, 'readZh', 'translate'));
-    block.append(body, note, zh, controls);
+    if (!phrase) controls.append(mark(text, translation));
+    block.append(zh, controls);
     block.tabIndex = -1;
     return block;
   }
 
-  function open(index, move = true) {
+  function open(story, move = true) {
+    if (story === selected) return;
     stop();
-    current = index;
-    if (move) save();
+    selected = story;
+    engaged = move;
+    if (story === today) notice.textContent = '';
+    if (!story.day && move) {
+      current = library.indexOf(story);
+      save();
+    }
     refresh();
-    const story = library[current];
+    const id = storyId(story);
     art.innerHTML = sceneArt(story.art);
     const count = story.paragraphs
       .map((p) => p[0])
@@ -406,7 +454,10 @@ export function initReading({ root, progress }) {
     details.append(node('b', '', story.level), node('span', '', story.genre + ' · ' + count + ' 词'));
     const title = english(node('h2', '', story.title));
     title.tabIndex = -1;
-    intro.append(details, title, node('p', '', '点文中带下划线的表达，查看释义或加入复习本。'));
+    const tip = story.day
+      ? '先读英文，再逐句听读、查看译文或收藏到复习本。'
+      : '点文中带下划线的表达，查看释义或加入复习本。';
+    intro.append(details, title, node('p', '', tip));
     const blocks = story.paragraphs.map(paragraph);
     const quiz = node('form', 'readQuiz');
     page.replaceChildren(intro, ...blocks, quiz);
@@ -416,7 +467,7 @@ export function initReading({ root, progress }) {
     }
 
     function renderQuiz() {
-      const answers = results.get(story.level);
+      const answers = results.get(id);
       const bar = node('div', 'between');
       const status = node('span', 'readStatus');
       status.setAttribute('role', 'status');
@@ -426,15 +477,17 @@ export function initReading({ root, progress }) {
       check.type = 'submit';
       function update() {
         const n = quiz.querySelectorAll('input:checked').length;
-        status.textContent = answers ? '答对 ' + score(story) + ' / 2' : '已选 ' + n + ' / 2';
+        status.textContent =
+          (answers ? '答对 ' + score(story) : '已选 ' + n) + ' / ' + story.questions.length;
         check.disabled = n < story.questions.length;
       }
       quiz.onchange = update;
       story.questions.forEach(([prompt, options, correct, ref, quote, reason], q) => {
         const field = node('fieldset');
-        field.append(english(node('legend', '', q + 1 + '. ' + prompt)));
+        if (!story.day) field.lang = 'en';
+        field.append(node('legend', '', q + 1 + '. ' + prompt));
         options.forEach((text, n) => {
-          const label = english(node('label', 'readOption'));
+          const label = node('label', 'readOption');
           const radio = node('input');
           radio.type = 'radio';
           radio.value = String(n);
@@ -448,20 +501,24 @@ export function initReading({ root, progress }) {
         });
         if (answers) {
           const detail = node('div', 'readEvidence');
+          detail.lang = 'zh-Hans';
           detail.append(
             node('strong', '', answers[q] === correct ? '答对了' : '正确答案为 ' + key(correct)),
-            english(node('q', '', quote)),
-            node('p', '', reason),
-            button(
-              '回看第 ' + (ref + 1) + ' 段',
-              () => {
-                blocks[ref].focus({ preventScroll: true });
-                blocks[ref].scrollIntoView({ block: 'center' });
-              },
-              'link',
-              'arrow',
-            ),
           );
+          if (quote) detail.append(english(node('q', '', quote)));
+          detail.append(node('p', '', reason));
+          if (ref !== null)
+            detail.append(
+              button(
+                '回看第 ' + (ref + 1) + ' 段',
+                () => {
+                  blocks[ref].focus({ preventScroll: true });
+                  blocks[ref].scrollIntoView({ block: 'center' });
+                },
+                'link',
+                'arrow',
+              ),
+            );
           field.append(detail);
         }
         quiz.append(field);
@@ -472,7 +529,7 @@ export function initReading({ root, progress }) {
           button(
             '重新答题',
             () => {
-              results.delete(story.level);
+              results.delete(id);
               save();
               refresh();
               renderQuiz();
@@ -481,7 +538,19 @@ export function initReading({ root, progress }) {
             'plain',
             'restart',
           ),
-          button('下一篇', () => open((current + 1) % library.length), 'primary', 'right'),
+          button(
+            '下一篇',
+            () => {
+              const list = stories();
+              open(
+                today && story.day && story !== today
+                  ? today
+                  : list[(list.indexOf(story) + 1) % list.length],
+              );
+            },
+            'primary',
+            'right',
+          ),
         );
       } else footer.append(check);
       quiz.append(footer);
@@ -489,9 +558,9 @@ export function initReading({ root, progress }) {
       quiz.onsubmit = (event) => {
         event.preventDefault();
         if (answers || check.disabled) return;
-        progress.record('reading', story.level);
+        progress.record('reading', id);
         results.set(
-          story.level,
+          id,
           [...quiz.querySelectorAll('input:checked')].map((r) => Number(r.value)),
         );
         save();
@@ -504,5 +573,20 @@ export function initReading({ root, progress }) {
     }
     renderQuiz();
   }
-  open(current, false);
+  function sync(state) {
+    const story = dailyStory(state, names);
+    if (!story) {
+      const messages = { loading: '正在生成今日精读…', failed: '今日精读暂未生成，可到听力页重试。' };
+      notice.textContent = messages[state.status] || '';
+    }
+    if (selected && today?.day === story?.day) return;
+    today = story && story.day === selected?.day ? selected : story;
+    if (!selected) return open(today || library[current], false);
+    const finished = root.hidden && results.has(storyId(selected));
+    if (today && today !== selected && (!engaged || finished)) return open(today, false);
+    if (today) notice.textContent = today === selected ? '' : '今日精读已更新，可在列表中切换。';
+    refresh();
+  }
+  sync(daily?.get() || {});
+  daily?.subscribe(sync);
 }

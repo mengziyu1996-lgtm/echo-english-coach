@@ -573,4 +573,116 @@ export const bank = {
       why: '“at least for those of us who use it” 限定了结论的适用人群。排队时间只反映已使用系统者的体验，调查漏掉了看过注册表就 “went elsewhere” 的人。',
     },
   ],
+  // A2 and B2 use two voices. B1 through C1 follow the same conference presentation.
+  conference: [
+    {
+      level: 'A1',
+      lines: [
+        ['The first talk starts at nine.', '第一场报告九点开始。'],
+        ['Your program says Room Five.', '你手里的会议日程上写的是五号会议室。'],
+        ["But it's in Room Two now, right by the elevators.", '不过现在改在二号会议室了，就在电梯旁。'],
+      ],
+      question: '要听第一场报告，现在应该去哪个会议室？',
+      options: ['五号会议室', '二号会议室', '九号会议室'],
+      answer: 1,
+      why: '听到 “But” 要留意变动。“Room Two now” 是新地点，日程上印的是旧地点。开头的 “at nine” 指开始时间。',
+    },
+    {
+      level: 'A2',
+      lines: [
+        ['Hi, would you like me to walk you through my poster?', '你好，需要我给你讲讲这张学术海报吗？'],
+        ["I'd love that, but I've got a talk in five minutes.", '我很想听，不过我五分钟后有场报告。'],
+        ['Could I come back after lunch?', '我能午饭后再来吗？'],
+        ["Sure, I'll be here until three.", '当然可以，我会在这儿待到下午三点。'],
+      ],
+      question: '参会者想怎么安排这次海报交流？',
+      options: ['请作者现在用五分钟讲完', '约作者三点以后再讲', '午饭后再来听作者讲解'],
+      answer: 2,
+      why: "“walk you through” 是带你逐步了解。“I'd love that, but” 后面说的是时间冲突，真正的提议在 “come back after lunch”。“until three” 是作者在场的截止时间。",
+    },
+    {
+      level: 'B1',
+      lines: [
+        ["Let's take a look at the graph on the left.", '我们来看左边这张图。'],
+        [
+          'After everyone studied the same list of words, we gave one group a practice quiz.',
+          '所有人都学完同一份单词表后，我们让其中一组做了一次练习测验。',
+        ],
+        ['The other group read the list again.', '另一组把单词表又读了一遍。'],
+        [
+          'On the test that afternoon, the two groups did about the same.',
+          '当天下午测试时，两组的表现差不多。',
+        ],
+        [
+          'A week later, though, the students who took the quiz remembered twice as many words.',
+          '但一周后，做过练习测验的学生记住的单词数是重读组的两倍。',
+        ],
+      ],
+      question: '报告人说，两组的测试结果是怎样变化的？',
+      options: [
+        '当天下午表现接近，一周后测验组记住的词更多',
+        '当天下午测验组领先，一周后两组表现接近',
+        '当天下午表现接近，一周后重读组记住的词更多',
+      ],
+      answer: 0,
+      why: '“about the same” 说的是当天下午。注意插在句中的 “though”，转折后的 “twice as many words” 指一周后测验组记住的词数是重读组的两倍。',
+    },
+    {
+      level: 'B2',
+      lines: [
+        ['Could you go back one slide?', '能请您退回上一张幻灯片吗？'],
+        [
+          "I'm wondering if the quiz group just had more time with the material.",
+          '我想问一下，测验组会不会只是有更多时间接触学习材料？',
+        ],
+        [
+          "That's a fair question, and I should've made this clearer.",
+          '这个问题问得好，我刚才应该讲得更清楚些。',
+        ],
+        ['Both groups got ten minutes in all.', '两组各自的总时长都是十分钟。'],
+        [
+          'The five minutes we set aside for the quiz came out of those ten.',
+          '我们留给练习测验的五分钟是从那十分钟里划出来的。',
+        ],
+      ],
+      question: '听众担心测验组多了学习时间，报告人是怎样回应的？',
+      options: [
+        '测验组学了十分钟，另外用了五分钟做测验',
+        '两组总共各有十分钟，测验时间已计入其中',
+        '两组都只学了五分钟，其余时间都用来做测验',
+      ],
+      answer: 1,
+      why: "“I'm wondering if” 引出听众的猜想。报告人先用 “in all” 强调总时长，再用 “came out of those ten” 说明测验占用的是原有十分钟中的五分钟。",
+    },
+    {
+      level: 'C1',
+      lines: [
+        ["Now, there's one caveat worth flagging.", '这里有一点局限值得特别说明。'],
+        [
+          "By the time we ran the follow-up, we'd lost nearly a third of the students in the group that reread the list.",
+          '到做追踪测试时，重读单词表的那组已有近三分之一的学生没再参加。',
+        ],
+        [
+          "The ones who didn't come back had done particularly well on the first test.",
+          '恰恰是那些没回来的人，在第一次测试中表现特别好。',
+        ],
+        [
+          'So the gap you saw on that last slide may have more to do with who stuck around than with how they studied.',
+          '所以上一张幻灯片里的差距，可能更多取决于哪些人留了下来，学习方式的影响反倒没那么大。',
+        ],
+        [
+          "For now, I'd take that twofold difference with a grain of salt.",
+          '就目前而言，我会对这个两倍的差距持保留态度。',
+        ],
+      ],
+      question: '报告人为什么谨慎看待追踪测试中两组的差距？',
+      options: [
+        '两组人数都减少了，因此任何组间比较都失去了意义',
+        '首测分数高的人更愿意留下，可能抬高了重读组的成绩',
+        '重读组首测表现好的学生缺席，可能放大了测验组的优势',
+      ],
+      answer: 2,
+      why: "把 “didn't come back” 和 “particularly well” 连起来听。重读组缺席者原本表现突出，留下来的人可能拉低组内平均分。“with a grain of salt” 表示对差距的大小有所保留。",
+    },
+  ],
 };

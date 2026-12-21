@@ -18,6 +18,7 @@ export function startDesktop({
   const key = env.ECHO_LIVE_KEY || env.GEMINI_API_KEY || '';
   const model = env.ECHO_LIVE_MODEL || 'gemini-live-1';
   let initial = env.ECHO_START_LIVE === '1' ? { live: true } : {};
+  if (env.ECHO_NO_DAILY === '1') initial.daily = false;
   const active = new Map();
   let closed = false;
 

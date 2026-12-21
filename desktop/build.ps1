@@ -42,10 +42,11 @@ try {
     Add-EchoAsset "$SdkDir\NOTICE.txt" 'WebView2-NOTICE.txt'
 } finally { $Zip.Dispose(); $Stream.Dispose() }
 $Csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$Speech = Join-Path (Split-Path -Parent $Csc) 'WPF\System.Speech.dll'
 $Params = @('/nologo','/target:winexe','/optimize+','/platform:x64','/codepage:65001',"/out:$OutFile","/win32icon:$PSScriptRoot\Echo.ico","/win32manifest:$PSScriptRoot\Echo.manifest",
     "/resource:$bundle,Echo.zip", '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.IO.Compression.dll',"/r:$Forms","/r:$Core")
 if($TestApp){ $Params+=@('/define:ECHO_TEST',"$PSScriptRoot\Smoke.cs") }
-$Params+=@("$PSScriptRoot\GeminiLauncher.cs","$PSScriptRoot\Program.cs")
+$Params+=@("/r:$Speech","$PSScriptRoot\Voice.cs","$PSScriptRoot\GeminiLauncher.cs","$PSScriptRoot\Program.cs")
 & $Csc @Params
 if($LASTEXITCODE -ne 0) {throw 'Failed to build Echo'}
 Get-Item -LiteralPath $OutFile | Select-Object FullName,Length

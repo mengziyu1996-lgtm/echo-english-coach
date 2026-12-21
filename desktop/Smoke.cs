@@ -27,13 +27,34 @@ internal sealed partial class EchoWindow
             bool failed=false;
             try{
                 Log("Navigated "+e.IsSuccess+" "+core.Source);
-                await Expect(core,@"document.querySelectorAll('.choice').length===3",35);
+                await Expect(core,@"document.querySelector('#dailyPanel').dataset.state==='off' && document.querySelectorAll('.track').length===7",35);
+                await core.ExecuteScriptAsync(@"document.querySelector('#playlist .track:last-child').click();document.querySelector('#logicMode').click()");
+                await Expect(core,@"document.querySelector('.logicIntro') && document.querySelector('#listenTitle').innerText==='学术会议'",10);
                 await Expect(core,@"document.querySelector('#position').textContent.includes(':')",20);
                 await Take(core,"listening");
                 await core.ExecuteScriptAsync(@"document.querySelector('#play').click()");
                 await Expect(core,@"document.querySelectorAll('.passed').length>3",32);
                 await core.ExecuteScriptAsync(@"document.querySelector('#play').click()");
                 Log("MP3 playback passed");
+                await core.ExecuteScriptAsync(@"document.querySelector('#logicBegin').click();document.querySelectorAll('.logicPick').forEach(b=>b.click());document.querySelector('#logicCheck').click()");
+                await Expect(core,@"document.querySelectorAll('.logicPath li').length>=3 && document.querySelectorAll('.listenWord').length>0",10);
+                await Take(core,"logic");
+                await core.ExecuteScriptAsync(@"document.querySelector('#quizMode').click()");
+                await Expect(core,@"document.querySelectorAll('.choice').length===3",10);
+                Log("Conference listening, logic and vocabulary passed");
+                Log("US voices: "+await core.ExecuteScriptAsync(@"speechSynthesis.getVoices().filter(v=>v.lang==='en-US').map(v=>v.name)"));
+                await core.ExecuteScriptAsync(@"window.readTest='starting';
+                  import('/player.js').then(({makePlayer})=>{
+                    const player=makePlayer({
+                      onState:s=>{if(s.completed)window.readTest=s.tts?'browser':'done';},
+                      onWave:peaks=>{if(peaks?.some(v=>v>.5))window.hasVoiceAudio=true;},onChange:()=>{},onError:m=>{if(m)window.readTest=m;}
+                    });
+                    player.load({lines:[['Here is what we found.',''],['However, there is a catch.','']]},null);
+                    player.play(0,true);
+                  })");
+                await Expect(core,@"window.readTest!=='starting'",80);
+                Log("Spoken conference example: "+await core.ExecuteScriptAsync("window.readTest"));
+                await Expect(core,@"window.readTest==='done' && window.hasVoiceAudio",5);
                 foreach(var page in new[]{"vocabulary","reading","writing","reviewBook","conversation","studio"}){
                     await core.ExecuteScriptAsync("document.querySelector('[data-view="+page+"]').click()");
                     await Expect(core,"document.querySelector('#"+page+"').offsetWidth>0 && document.querySelector('#"+page+"').innerText.length>24",10);

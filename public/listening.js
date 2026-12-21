@@ -1,18 +1,24 @@
+import { stopSpeaking } from './voice.js';
 import { $, node, button, show, modal, toast, mark } from './ui.js';
 import { bank } from './listening-bank.js';
 import { levels, lessons } from './lessons.js';
 import { sceneArt } from './art.js';
 import { makePlayer } from './player.js';
 import { compare } from './dictation.js';
+import { dailyPanel } from './daily-panel.js';
+import { sceneFor } from './daily.js';
+import { focusFor } from './conference.js';
+import { listenWords } from './listen-words.js';
+import { drawLogic } from './logic.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const code = (scene, level) => scene + '-' + level;
 const scenes = Object.keys(bank);
 const time = (t) => Math.floor(t / 60) + ':' + pad(Math.floor(t % 60));
-export function initListening({ api, names, getRoute, progress }) {
-  let scene = 'cafe',
-    level = 'B1',
-    kind = 'quiz',
+export function initListening({ api, names, getRoute, getModel, progress, daily }) {
+  let scene = daily.get().enabled ? sceneFor(daily.get().day, daily.get().track) : 'cafe',
+    level = daily.get().level,
+    kind = scene === 'conference' ? 'logic' : 'quiz',
     current,
     attempt,
     request;
@@ -20,7 +26,7 @@ export function initListening({ api, names, getRoute, progress }) {
     heard = false,
     sourceLabel = '',
     waveVersion = false;
-  const answers = new Map(),
+  const answers = new WeakMap(),
     history = new Map();
   const levelSelect = $('#listenLevel'),
     playlist = $('#playlist'),
@@ -28,6 +34,27 @@ export function initListening({ api, names, getRoute, progress }) {
     script = $('#transcript');
   const view = $('#listening'),
     btn = $('#play');
+  const words = $('#lineWords');
+  let blind = false;
+  let touched = false;
+  const openPack = (pack) => {
+    level = pack.level;
+    open(pack.scene, pack);
+  };
+  const drawDaily = dailyPanel({
+    daily,
+    names,
+    getRoute,
+    getModel,
+    openPack,
+    selected: (pack) => current === pack,
+  });
+  const activityId = (kind) =>
+    current.day
+      ? 'daily-' + current.day + '-' + kind
+      : current.provider
+        ? null
+        : scene + '-' + level + '-' + kind;
   const builtIn = (s = scene, l = level) => bank[s].find((q) => q.level === l);
   const answerFor = (clip) => {
     if (!answers.has(clip)) answers.set(clip, { notes: [] });
@@ -40,16 +67,33 @@ export function initListening({ api, names, getRoute, progress }) {
   const player = makePlayer({
     onWave(peaks) {
       waveVersion = !!peaks;
-      bars = (peaks || Array(108).fill(0.08)).map((v) => {
+      // With the system voice there is no audio buffer to decode. Show
+      // a segmented progress indicator based on estimated sentence length.
+      const segments = current.lines.flatMap(([line]) => {
+        const ticks = line.split(/\s+/).length;
+        return Array.from({ length: ticks }, (_, i) => (i === 0 ? 0.64 : 0.22));
+      });
+      bars = (peaks || segments).map((v) => {
         const stripe = node('span');
         stripe.style.height = 6 + v * 94 + '%';
         return stripe;
       });
       $('#waveform').replaceChildren(...bars);
     },
-    onState({ index, playing, progress, total, repeat, tts }) {
+    onState({ index, playing, progress, total, repeat, tts, completed }) {
       if (!current) return;
+      if (blind && completed && !playing) revealQuiz();
+      if (kind === 'logic' && playing) {
+        attempt.heard = true;
+        const begin = $('#logicBegin');
+        if (begin) begin.disabled = false;
+      }
+      if (kind === 'logic' && completed && !playing && !attempt.complete) {
+        attempt.complete = true;
+        drawExercise();
+      }
       if (playing && !heard) {
+        touched = true;
         heard = true;
         for (const b of area.querySelectorAll('.choice')) b.disabled = false;
         const hint = $('#firstHint');
@@ -57,7 +101,7 @@ export function initListening({ api, names, getRoute, progress }) {
       }
       btn.querySelector('[data-i=play]').hidden = playing;
       btn.querySelector('[data-i=pause]').hidden = !playing;
-      const label = playing ? '暂停' : tts ? '播放当前句' : '播放';
+      const label = playing ? '暂停' : kind === 'write' ? '播放当前句' : '播放';
       btn.setAttribute('aria-label', label);
       btn.title = label + '（空格键）';
       $('#prevLine').disabled = index === 0;
@@ -69,9 +113,13 @@ export function initListening({ api, names, getRoute, progress }) {
           ? position
           : position + '   ·   ' + time(total * progress) + ' / ' + time(total);
       if ($('#position').textContent !== counter) $('#position').textContent = counter;
-      const labelText = tts
+      const labelText = tts || current.provider
         ? current.provider
-          ? names[current.provider] + ' 出题 · 系统朗读'
+          ? (current.day
+              ? (current.day === daily.get().day ? '今日听力' : current.day.slice(5)) + ' · '
+              : '') +
+            names[current.provider] +
+            ' · 系统朗读'
           : '系统朗读'
         : sourceLabel;
       $('#playerOrigin').title = current.model || '';
@@ -84,10 +132,59 @@ export function initListening({ api, names, getRoute, progress }) {
     onChange() {
       if (kind === 'write') drawExercise();
     },
-    onError: error,
+    onError(msg) {
+      if (msg) revealQuiz();
+      error(msg);
+    },
   });
+  function showWords() {
+    const visible =
+      !blind &&
+      (!script.hidden ||
+        (kind === 'quiz' && attempt.choice !== undefined) ||
+        (kind === 'logic' && attempt.logic?.done));
+    if (visible && !words.childElementCount) {
+      const content = listenWords(
+        current.lines,
+        (i) => player.play(i, true, true),
+        () => player.stop(),
+      );
+      if (content) words.append(content);
+    }
+    words.hidden = !visible || !words.childElementCount;
+  }
+  function revealQuiz() {
+    blind = false;
+    area.hidden = false;
+    $('#blindPanel').hidden = true;
+    if (current) showWords();
+  }
+  function practice(step) {
+    if (blind) revealQuiz();
+    player.stop();
+    if (kind === 'write') changeKind('quiz');
+    setRevealed(false);
+    if ($('#repeat').getAttribute('aria-pressed') === 'true') player.loop();
+    $('#speed').value = step === 'slow' ? '0.8' : '1';
+    player.setRate(Number($('#speed').value));
+    if (step === 'blind') {
+      blind = true;
+      area.hidden = words.hidden = true;
+      $('#blindPanel').hidden = false;
+    }
+    if (step === 'slow') {
+      player.loop();
+      toast('正在慢速循环本句，可用左右键切换。');
+    } else player.play(0, true);
+  }
+  $('#blindPlay').onclick = () => practice('blind');
+  $('#slowLine').onclick = () => practice('slow');
+  $('#fullSpeed').onclick = () => practice('full');
+  $('#revealQuiz').onclick = revealQuiz;
   function setRevealed(open) {
+    if (blind) revealQuiz();
     script.hidden = !open;
+    if (current) showWords();
     $('#showScript span').textContent = open ? '收起原文' : '查看原文';
     $('#showScript').setAttribute('aria-expanded', String(open));
     script.replaceChildren();
@@ -181,7 +278,7 @@ export function initListening({ api, names, getRoute, progress }) {
           if (!heard || attempt.choice !== undefined) return;
           player.stop();
           attempt.choice = i;
-          progress.record('listening', current.provider ? null : scene + '-' + level + '-quiz');
+          progress.record('listening', activityId('quiz'));
           drawExercise();
           drawList();
         },
@@ -235,8 +332,7 @@ export function initListening({ api, names, getRoute, progress }) {
       '核对听写',
       () => {
         if (!note.text.trim()) return;
-        if (!note.checked)
-          progress.record('listening', current.provider ? null : scene + '-' + level + '-dict-' + i);
+        if (!note.checked) progress.record('listening', activityId('dict-' + i));
         note.checked = true;
         drawExercise();
       },
@@ -291,39 +387,73 @@ export function initListening({ api, names, getRoute, progress }) {
   }
   function drawExercise() {
     area.replaceChildren();
+    $('#logicMode').hidden = scene !== 'conference';
+    $('#logicMode').setAttribute('aria-pressed', String(kind === 'logic'));
     $('#quizMode').setAttribute('aria-pressed', String(kind === 'quiz'));
     $('#writeMode').setAttribute('aria-pressed', String(kind === 'write'));
-    if (kind === 'quiz') drawQuiz();
+    if (kind === 'logic')
+      drawLogic({
+        area,
+        clip: current,
+        attempt,
+        play: () => practice('full'),
+        link: (i) => {
+          if ($('#repeat').getAttribute('aria-pressed') === 'true') player.loop();
+          player.play(Math.max(0, i - 1), true, false, i);
+        },
+        record: () => {
+          player.stop();
+          progress.record('listening', activityId('logic'));
+        },
+        redraw: drawExercise,
+        quiz: () => changeKind('quiz'),
+      });
+    else if (kind === 'quiz') drawQuiz();
     else drawWriting();
+    showWords();
+    const higher = Object.keys(levels)[Object.keys(levels).indexOf(level) + 1];
     $('#nextClip span').textContent =
-      kind === 'write' && player.index < current.lines.length - 1 ? '下一句' : '下一题';
+      kind === 'write' && player.index < current.lines.length - 1
+        ? '下一句'
+        : scene === 'conference' && current.provider
+          ? '内置会议题'
+          : scene === 'conference' && higher
+            ? '接着听 ' + higher
+            : '下一题';
   }
   function open(s, clip) {
     if (request) request.abort();
     player.stop(true);
-    window.speechSynthesis?.cancel();
+    if (!view.hidden) stopSpeaking();
     error();
     setRevealed(false);
+    if (kind === 'logic' && s !== 'conference') kind = 'quiz';
+    else if (kind === 'quiz' && scene !== 'conference' && s === 'conference') kind = 'logic';
     scene = s;
     current = clip || builtIn();
+    words.replaceChildren();
     attempt = answerFor(current);
     const meta = lessons[scene];
     $('#listenArt').innerHTML = sceneArt(scene);
     $('#listenTitle').textContent = meta.title;
     $('#listenEnglish').textContent = meta.name;
+    $('#conferenceGuide').hidden = scene !== 'conference';
+    $('#focusLabel').textContent = current.day ? focusFor(current.day) : '会议精听';
     levelSelect.value = level;
     sourceLabel = '内置音频   ·   ' + level + '  ' + levels[level];
     player.load(current, current.provider ? null : code(scene, level));
     heard = false;
     drawList();
+    drawDaily();
     drawExercise();
   }
   function changeKind(next) {
+    if (blind) revealQuiz();
     if (kind === next) return;
     kind = next;
     setRevealed(false);
     player.setSingle(kind === 'write');
-    if (kind === 'quiz') heard = false;
+    if (kind === 'quiz' && !attempt.complete) heard = false;
     drawExercise();
   }
   async function generate() {
@@ -332,7 +462,9 @@ export function initListening({ api, names, getRoute, progress }) {
       return;
     }
     const id = code(scene, level);
-    const openings = history.get(id) || [builtIn().lines[0][0]];
+    const openings = [
+      ...new Set([...(history.get(id) || []), builtIn().lines[0][0], current.lines[0][0]]),
+    ].slice(-5);
     const token = (request = new AbortController());
     player.stop();
     $('#generate span').textContent = '取消出题';
@@ -360,7 +492,12 @@ export function initListening({ api, names, getRoute, progress }) {
     if (kind === 'write' && player.index < current.lines.length - 1)
       return player.play(player.index + 1, true, true);
     const n = scenes.indexOf(scene) + 1;
-    if (current.provider) return open(scenes[n % scenes.length]);
+    if (current.provider) return open(scene === 'conference' ? 'conference' : scenes[n % scenes.length]);
+    const higher = Object.keys(levels)[Object.keys(levels).indexOf(level) + 1];
+    if (scene === 'conference' && higher) {
+      level = higher;
+      return open(scene);
+    }
     if (n < scenes.length) {
       if (kind === 'write') return open(scenes[n]);
       const unanswered = scenes.slice(n).find((s) => answerFor(builtIn(s)).choice === undefined);
@@ -398,7 +535,6 @@ export function initListening({ api, names, getRoute, progress }) {
           'right',
         ),
       );
-    const higher = Object.keys(levels)[Object.keys(levels).indexOf(level) + 1];
     if (higher)
       actions.push(
         button(
@@ -429,7 +565,9 @@ export function initListening({ api, names, getRoute, progress }) {
       node(
         'p',
         '',
-        '本组有 6 段录音。理解题已答 ' +
+        '本组有 ' +
+          scenes.length +
+          ' 段录音。理解题已答 ' +
           done.length +
           ' 道，答对 ' +
           (done.length - wrong.length) +
@@ -441,6 +579,7 @@ export function initListening({ api, names, getRoute, progress }) {
   for (const [id, value] of Object.entries(levels)) levelSelect.add(new Option(id + ' ' + value, id));
   levelSelect.onchange = () => {
     level = levelSelect.value;
+    daily.configure(daily.get().enabled, level);
     open(scene);
   };
   btn.onclick = () => player.toggle();
@@ -450,10 +589,34 @@ export function initListening({ api, names, getRoute, progress }) {
   $('#speed').onchange = (e) => player.setRate(Number(e.target.value));
   $('#repeat').onclick = () => player.loop();
   $('#quizMode').onclick = () => changeKind('quiz');
+  $('#logicMode').onclick = () => changeKind('logic');
   $('#writeMode').onclick = () => changeKind('write');
   $('#showScript').onclick = () => setRevealed(script.hidden);
   $('#nextClip').onclick = next;
   $('#generate').onclick = generate;
+  for (const event of ['click', 'input', 'change'])
+    view.addEventListener(
+      event,
+      (e) => {
+        if (!e.target.closest('#dailyPanel')) touched = true;
+      },
+      true,
+    );
+  daily.subscribe(({ pack, status, day }) => {
+    if (current?.day && current.day !== day) {
+      $('#playerOrigin').textContent =
+        current.day.slice(5) + ' · ' + names[current.provider] + ' · 系统朗读';
+    }
+    if (request || touched || player.playing || !script.hidden) return;
+    if (pack && pack !== current) openPack(pack);
+    else if (!pack && status === 'loading') {
+      const next = sceneFor(day, daily.get().track);
+      if (current.day || scene !== next || level !== daily.get().level) {
+        level = daily.get().level;
+        open(next);
+      }
+    }
+  });
   document.addEventListener('keydown', (e) => {
     if (
       view.hidden ||
@@ -485,6 +648,7 @@ export function initListening({ api, names, getRoute, progress }) {
     },
     resume(s, l) {
       if (s && l && (scene !== s || level !== l)) {
+        touched = true;
         level = l;
         open(s);
       }

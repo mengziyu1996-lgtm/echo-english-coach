@@ -1,3 +1,4 @@
+import { pronounce } from './voice.js';
 const paths = {
   cards:
     'M3 15 1.8 5.8a2 2 0 0 1 1.7-2.2L16 2m-8 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm3 10 3-7 3 7m-5-2h4',
@@ -88,21 +89,12 @@ modal.addEventListener('close', () => {
   document.body.append(t);
 });
 export function speak(text) {
-  if (!window.speechSynthesis) return toast('浏览器没有可用的朗读服务。');
-  speechSynthesis.cancel();
-  const speech = new SpeechSynthesisUtterance(text);
-  const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
-  speech.voice =
-    voices.find((v) => v.localService && v.lang === 'en-US') ||
-    voices.find((v) => v.lang === 'en-US') ||
-    voices[0] ||
-    null;
-  speech.lang = speech.voice?.lang || 'en-US';
-  speech.rate = 0.9;
-  speech.onerror = (e) => {
-    if (!['interrupted', 'canceled'].includes(e.error)) toast('请检查系统是否安装了英语语音包。');
-  };
-  speechSynthesis.speak(speech);
+  pronounce(text, {
+    onEnd: (error) => {
+      if (error && !['interrupted', 'canceled'].includes(error))
+        toast('请检查系统是否安装了英语语音包。');
+    },
+  });
 }
 export const listen = (text) => button('朗读', () => speak(text), 'icon', 'sound', true);
 const storage = 'echo.phrases.v1';

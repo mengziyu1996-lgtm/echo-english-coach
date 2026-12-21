@@ -1,6 +1,12 @@
 // A passage has individually addressable sentences. Native media playback keeps
-// pitch stable when changing speed. Generated questions use the browser voice.
+// pitch stable when changing speed. Desktop speech is rendered in memory.
+import { isDesktop } from './bridge.js';
+import { renderVoice, stopSpeaking } from './voice.js';
 export function makePlayer({ onState, onChange, onError, onWave }) {
+  // WebView2 loads its voice list asynchronously on the first query.
+  window.speechSynthesis?.getVoices();
+  let rendering,
+    localUrls = [];
   let lines = [],
     clips = [],
     index = 0,
@@ -61,14 +67,14 @@ export function makePlayer({ onState, onChange, onError, onWave }) {
     if (reset) completed = false;
     state();
   }
-  function finish(stamp, one) {
+  function finish(stamp, one, last) {
     if (turn !== stamp) return;
-    const target = repeat ? index : one || single ? -1 : index + 1;
+    const target = repeat ? index : one || single || index === last ? -1 : index + 1;
     cancelAnimationFrame(frame);
     if (target >= 0 && target < lines.length) {
       delay = setTimeout(
         () => {
-          if (stamp === turn) play(target, true, one);
+          if (stamp === turn) play(target, true, one, last);
         },
         repeat ? 570 : 120,
       );
@@ -78,7 +84,7 @@ export function makePlayer({ onState, onChange, onError, onWave }) {
       state();
     }
   }
-  function fallback(stamp, one) {
+  function fallback(stamp, one, last) {
     if (turn !== stamp) return;
     clips[index] = null;
     const fail = () => {
@@ -100,21 +106,28 @@ export function makePlayer({ onState, onChange, onError, onWave }) {
     u.onboundary = (e) => {
       if (stamp === turn) pendingSpeech = e.charIndex / text.length;
     };
-    u.onend = () => finish(stamp, one);
+    u.onend = () => finish(stamp, one, last);
     u.onerror = fail;
     speechSynthesis.speak(u);
   }
-  function play(i = index, restart = false, one = false) {
+  function play(i = index, restart = false, one = false, last = -1) {
     if (!lines[i]) return;
     const change = i !== index;
     stop(change || restart);
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     completed = false;
     playing = true;
     const stamp = turn;
     index = i;
     const clip = clips[i];
     if (change) onChange(i);
+    if (rendering) {
+      state();
+      rendering.then(() => {
+        if (stamp === turn) play(i, true, one, last);
+      });
+      return;
+    }
     if (clip) {
       if (restart || change || clip.ended) clip.currentTime = 0;
       clip.playbackRate = rate;
@@ -122,12 +135,12 @@ export function makePlayer({ onState, onChange, onError, onWave }) {
         if (turn !== stamp || !clips[i]) return;
         clip.onerror = clip.onended = null;
         clip.pause();
-        fallback(stamp, one);
+        fallback(stamp, one, last);
       };
       clip.onerror = fail;
-      clip.onended = () => finish(stamp, one);
+      clip.onended = () => finish(stamp, one, last);
       clip.play().catch(fail);
-    } else fallback(stamp, one);
+    } else fallback(stamp, one, last);
     tick();
   }
   async function readWave(files, id) {
@@ -135,8 +148,8 @@ export function makePlayer({ onState, onChange, onError, onWave }) {
       decoder ||= new OfflineAudioContext(1, 1, 16000);
       const waves = await Promise.all(
         files.map(async (url) => {
-          const r = await fetch(url);
-          if (!r.ok) throw Error();
+          const r = url instanceof Blob ? url : await fetch(url);
+          if (r.ok === false) throw Error();
           const b = await decoder.decodeAudioData(await r.arrayBuffer());
           return b.getChannelData(0);
         }),
@@ -162,22 +175,43 @@ export function makePlayer({ onState, onChange, onError, onWave }) {
   function load(lesson, audioName) {
     stop(true);
     const id = ++loadId;
+    localUrls.forEach((url) => URL.revokeObjectURL(url));
+    localUrls = [];
+    rendering = null;
     index = 0;
     lines = lesson.lines;
     repeat = false;
-    const urls = lines.map((_, n) => '/audio/' + audioName + '-' + n + '.mp3');
-    clips = lines.map((_, i) => {
-      if (!audioName) return null;
+    const makeAudio = (url) => {
       const audio = new Audio();
       audio.preload = 'auto';
-      audio.src = urls[i];
+      audio.src = url;
       audio.onloadedmetadata = () => {
         if (id === loadId) state();
       };
       return audio;
-    });
+    };
+    clips = lines.map(() => null);
     onWave(null);
-    if (audioName) readWave(urls, id);
+    if (audioName) {
+      const urls = lines.map((_, n) => '/audio/' + audioName + '-' + n + '.mp3');
+      clips = urls.map(makeAudio);
+      readWave(urls, id);
+    } else if (isDesktop) {
+      rendering = Promise.all(lines.map(([en]) => renderVoice(en)))
+        .then((waves) => {
+          if (id !== loadId || waves.some((w) => !w)) return;
+          localUrls = waves.map((w) => URL.createObjectURL(w));
+          clips = localUrls.map(makeAudio);
+          readWave(waves, id);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (id === loadId) {
+            rendering = null;
+            state();
+          }
+        });
+    }
     state();
   }
   return {

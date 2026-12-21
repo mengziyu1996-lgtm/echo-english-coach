@@ -45,12 +45,13 @@ const topics = [
   },
 ];
 
-export function initWriting({ root, api, names, getRoute, progress }) {
+export function initWriting({ root, api, names, getRoute, progress, daily }) {
   root.innerHTML = `
     <aside class="card">
       <div class="writeArt"></div>
       <div class="inset">
         <h1></h1><p class="writeEn" lang="en"></p>
+        <p class="writeDailyStatus" role="status" hidden></p>
         <div class="writeMenu" aria-label="选择写作题目"></div>
       </div>
     </aside>
@@ -79,12 +80,17 @@ export function initWriting({ root, api, names, getRoute, progress }) {
   const feedback = el('.writeFeedback'),
     error = el('.writeError'),
     opening = el('.writeOpening');
-  const drafts = topics.map(() => ({ text: '', topic: '' }));
-  let index = 0,
+  const menu = el('.writeMenu'),
+    dailyStatus = el('.writeDailyStatus');
+  // Drafts and corrections stay in this window, separate from the cached lesson.
+  const dailyEntries = [];
+  let entry,
+    engaged = false,
     controller;
   const hint = button(
     '开头提示',
     () => {
+      engaged = true;
       opening.hidden = !opening.hidden;
       hint.setAttribute('aria-expanded', String(!opening.hidden));
     },
@@ -97,24 +103,69 @@ export function initWriting({ root, api, names, getRoute, progress }) {
   const submit = button('批改作文', check, 'primary', 'magic');
   const cancel = button('取消批改', leave, 'border', 'close');
   el('.writeBar').append(submit, cancel);
-  const picks = topics.map((item, i) => {
-    const pick = button(
-      item.name,
+  function makeEntry(item, number, label, kind) {
+    const next = { item, text: '', topic: '', level: item.level };
+    next.pick = button(
+      '',
       () => {
-        if (i !== index) switchTo(i);
+        engaged = true;
+        if (next !== entry) switchTo(next);
       },
       'writePick',
     );
-    pick.prepend(node('span', '', String(i + 1).padStart(2, '0')));
-    pick.append(node('small', '', item.kind));
-    return pick;
-  });
-  el('.writeMenu').append(...picks);
+    next.number = node('span', '', number);
+    next.label = document.createTextNode(label);
+    next.pick.append(next.number, next.label, node('small', '', kind));
+    next.pick.setAttribute('aria-pressed', 'false');
+    return next;
+  }
+  const standard = topics.map((item, i) =>
+    makeEntry(item, String(i + 1).padStart(2, '0'), item.name, item.kind),
+  );
+  menu.append(...standard.map((item) => item.pick));
+
+  function syncDaily({ day, status, pack }) {
+    dailyStatus.textContent =
+      status === 'loading'
+        ? '正在生成今日写作题…'
+        : status === 'failed'
+          ? '今日写作题暂不可用，可以先练习下方题目。'
+          : '';
+    dailyStatus.hidden = !dailyStatus.textContent;
+    let today;
+    if (pack?.writing && pack.day === day) {
+      const { title, task } = pack.writing;
+      today = dailyEntries.find((d) => d.item.day === day && d.item.task === task);
+      if (!today) {
+        const date = day.slice(5).replace('-', '/');
+        const item = {
+          day,
+          scene: pack.scene,
+          level: pack.level,
+          name: '每日写作',
+          en: 'Daily writing · ' + date,
+          kind: title,
+          task,
+        };
+        today = makeEntry(item, date, '今日写作', pack.level);
+        today.pick.title = title;
+        dailyEntries.push(today);
+        menu.prepend(today.pick);
+      }
+      if (!engaged && today !== entry && !controller && !root.contains(document.activeElement))
+        switchTo(today);
+    }
+    for (const d of dailyEntries) {
+      d.pick.hidden = d !== today && d !== entry && !d.text && !d.result;
+      d.number.hidden = d !== today;
+      d.label.textContent = d === today ? '今日写作' : d.number.textContent + ' 写作';
+    }
+  }
 
   function update() {
-    const entry = drafts[index];
     entry.text = draft.value;
     entry.topic = custom.value;
+    entry.level = level.value;
     const count = (entry.text.match(/[a-z]+(?:['’-][a-z]+)*/gi) || []).length;
     el('.writeCount').textContent = count + ' 词   ·   ' + entry.text.length + ' / 3000 字符';
     submit.disabled = !count || Boolean(controller);
@@ -132,19 +183,24 @@ export function initWriting({ root, api, names, getRoute, progress }) {
     return JSON.stringify([level.value, custom.value, draft.value]);
   }
   function switchTo(next) {
-    leave();
-    index = next;
-    const item = topics[index];
-    picks.forEach((pick, i) => pick.setAttribute('aria-pressed', String(i === index)));
+    if (entry) {
+      leave();
+      entry.pick.setAttribute('aria-pressed', 'false');
+    }
+    entry = next;
+    const { item } = entry;
+    entry.pick.setAttribute('aria-pressed', 'true');
+    if (entry.level) level.value = entry.level;
     el('.writeArt').innerHTML = sceneArt(item.scene);
     el('h1').textContent = item.name;
     el('.writeEn').textContent = item.en;
     el('.writeTask h3').textContent = item.kind;
     el('.writeTask p').textContent = item.task || '';
     custom.hidden = Boolean(item.task);
-    custom.value = drafts[index].topic;
-    draft.value = drafts[index].text;
-    opening.textContent = item.opening;
+    custom.value = entry.topic;
+    draft.value = entry.text;
+    hint.hidden = !item.opening;
+    opening.textContent = item.opening || '';
     opening.hidden = true;
     hint.setAttribute('aria-expanded', 'false');
     showFeedback();
@@ -152,7 +208,7 @@ export function initWriting({ root, api, names, getRoute, progress }) {
   }
 
   function showFeedback() {
-    const result = drafts[index].result;
+    const result = entry.result;
     feedback.replaceChildren();
     feedback.hidden = !result;
     if (!result) return;
@@ -162,7 +218,7 @@ export function initWriting({ root, api, names, getRoute, progress }) {
       node('small', 'resultModel', providerLabel(names[result.provider], result.model)),
     );
     const stale = node('p', 'writeStale', '以下反馈对应上一次提交的草稿和难度。');
-    stale.hidden = drafts[index].version === version();
+    stale.hidden = entry.version === version();
     feedback.append(head, stale, node('p', 'writeSummary', result.summary));
     for (const { original, better, why } of result.items) {
       const row = node('article', 'writeEdit');
@@ -215,14 +271,14 @@ export function initWriting({ root, api, names, getRoute, progress }) {
           level: level.value,
           route: getRoute(),
           text: draft.value,
-          topic: topics[index].task || custom.value,
+          topic: entry.item.task || custom.value,
         },
         request.signal,
       );
       if (request.signal.aborted) return;
-      progress.record('writing');
-      drafts[index].result = result;
-      drafts[index].version = version();
+      progress.record('writing', entry.item.day);
+      entry.result = result;
+      entry.version = version();
       showFeedback();
       feedback.focus({ preventScroll: true });
       feedback.scrollIntoView({ block: 'start' });
@@ -242,13 +298,23 @@ export function initWriting({ root, api, names, getRoute, progress }) {
     controller = null;
     update();
   }
-  draft.oninput = custom.oninput = level.onchange = update;
+  draft.oninput =
+    custom.oninput =
+    level.onchange =
+      () => {
+        engaged = true;
+        update();
+      };
   draft.onkeydown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
       submit.click();
     }
   };
-  switchTo(0);
+  switchTo(standard[0]);
+  if (daily) {
+    syncDaily(daily.get());
+    daily.subscribe(syncDaily);
+  }
   return { leave };
 }

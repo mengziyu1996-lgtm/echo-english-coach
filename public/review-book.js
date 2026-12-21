@@ -1,3 +1,4 @@
+import { stopSpeaking } from './voice.js';
 import { button, mark, node, savedItems, speak } from './ui.js';
 import { bank } from './listening-bank.js';
 import { lessons } from './lessons.js';
@@ -68,7 +69,7 @@ export function initReview({ root, progress }) {
       audio.pause();
       audio = null;
     }
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
   }
 
   function play(text) {

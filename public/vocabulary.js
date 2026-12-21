@@ -1,3 +1,4 @@
+import { stopSpeaking } from './voice.js';
 import { node, button, listen, mark, savedItems, speak, toast, modal } from './ui.js';
 import { providerLabel } from './models.js';
 import { nextReview, queueInfo, nextCard, readProgress, intervals } from './vocab-engine.js';
@@ -159,7 +160,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   function stop() {
     pending?.abort();
     pending = null;
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
   }
   function next(play = false) {
     stop();

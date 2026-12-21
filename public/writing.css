@@ -21,6 +21,12 @@
   color: var(--sub);
   margin: 2px 0 18px;
 }
+#writing .writeDailyStatus {
+  margin: 0 6px 10px;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.6;
+}
 #writing .writeMenu {
   border-top: 1px solid var(--edge);
   padding-top: 16px;
@@ -73,6 +79,7 @@
   background: #eaf4ed;
   padding: 15px 21px 18px;
   border-radius: 16px;
+  overflow-wrap: anywhere;
 }
 #writing .writeTask p {
   line-height: 1.8;

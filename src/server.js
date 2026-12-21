@@ -22,6 +22,14 @@ const assets = new Set([
   'vocabulary.css',
   'checkin.js',
   'days.js',
+  'daily.js',
+  'daily-panel.js',
+  'conference.js',
+  'logic.js',
+  'voice.js',
+  'listen-lexicon.js',
+  'listen-words.js',
+  'listen-words.css',
   'checkin.css',
   'modules.css',
   'reading.css',
@@ -158,7 +166,7 @@ export async function serve({
       if (req.method === 'GET') {
         const name = path === '/' ? 'index.html' : path.slice(1);
         if (
-          /^audio\/(cafe|meeting|friend|hotel|interview|free)-(A1|A2|B1|B2|C1)-[0-9]\.(mp3|wav)$/.test(
+          /^audio\/(cafe|meeting|friend|hotel|interview|free|conference)-(A1|A2|B1|B2|C1)-[0-9]\.(mp3|wav)$/.test(
             name,
           )
         ) {

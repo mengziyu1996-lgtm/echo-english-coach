@@ -11,15 +11,22 @@ const object = (properties) => ({
 });
 const array = (items, minItems, maxItems) => ({ type: 'array', items, minItems, maxItems });
 const feedback = object({ original: text, better: text, why: text });
+const quiz = (minLines, maxLines) => ({
+  lines: array(array(text, 2, 2), minLines, maxLines),
+  question: text,
+  options: array(text, 3, 3),
+  answer: { type: 'integer', enum: [0, 1, 2] },
+  why: text,
+});
 const formats = {
   word: object({ example: text, zh: text, tip: text }),
   chat: object({ reply: text, zh: text, fix: text, tip: text, hint: text }),
-  listen: object({
-    lines: array(array(text, 2, 2), 2, 5),
-    question: text,
-    options: array(text, 3, 3),
-    answer: { type: 'integer', enum: [0, 1, 2] },
-    why: text,
+  listen: object(quiz(2, 5)),
+  daily: object({
+    ...quiz(2, 5),
+    reading: object({ title: text, ...quiz(3, 6) }),
+    writing: object({ title: text, task: text }),
+    conversation: object({ text, hint: text }),
   }),
   write: object({ summary: text, polished: text, items: array(feedback, 1, 3), drill: text }),
   review: object({ summary: text, items: array(feedback, 0, 3), drill: text }),
@@ -109,7 +116,7 @@ export function createOllama({ request = httpRequest } = {}) {
     }
   }
 
-  async function ask({ model, mode, prompt, signal, timeout = 170000 }) {
+  async function ask({ model, mode, scene, prompt, signal, timeout = 170000 }) {
     if (!validModelId('ollama', model)) throw localOnly();
     const deadline = AbortSignal.timeout(timeout);
     const stop = signal ? AbortSignal.any([deadline, signal]) : deadline;
@@ -124,12 +131,15 @@ export function createOllama({ request = httpRequest } = {}) {
       if (!id) throw localOnly();
       const details = await json(request, 'show', { model: id }, stop);
       if (!localChat(details) || !details.details?.format) throw localOnly();
+      const conference = scene === 'conference' && (mode === 'listen' || mode === 'daily');
       const payload = {
         model: id,
         stream: false,
         messages: [{ role: 'user', content: prompt }],
-        format: formats[mode],
-        options: { temperature: 0.35, num_predict: mode === 'write' ? 3072 : 1024 },
+        format: conference
+          ? object({ ...formats[mode].properties, outline: array(array(text, 2, 2), 2, 5) })
+          : formats[mode],
+        options: { temperature: 0.35, num_predict: ['write', 'daily'].includes(mode) ? 3072 : 1024 },
       };
       if (
         details.thinking?.values?.includes(false) ||

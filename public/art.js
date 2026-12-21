@@ -289,9 +289,71 @@ function office(interview) {
   );
 }
 
+function conference() {
+  const lectern =
+    shape('#b05234', 'M71 92H129L122 151H76Z') +
+    box('#e27f48', 65, 88, 67, 9, 2) +
+    box('#893e2e', 70, 146, 58, 6, 2) +
+    line(ink, 2.5, 'M108 88V77Q108 66 95 66') +
+    box(ink, 87, 63, 11, 6, 3) +
+    dot(paper, 99, 111, 8) +
+    shape(pine, 'M94 112L98 108L100 112L105 108L102 115Z');
+  const crowd = (x, y, shade, color) =>
+    place(
+      x,
+      y,
+      shape(color, 'M-23 35Q-22 10-2 9Q20 9 22 35Z') +
+        dot(shade, 0, 1, 12) +
+        shape(shade, 'M-15 5Q-17 -13-2 -14Q14 -14 14 4Z'),
+    );
+  return (
+    box('#ffdfa9', 0, 0, 360, 170) +
+    repeat(12, (i) => box('#f4c48c', i * 34, 0, 3, 132)) +
+    box('#e6a762', 0, 129, 360, 41) +
+    box('#b56839', 0, 138, 360, 6) +
+    box(pine, 112, 13, 196, 99, 4) +
+    box('#fffae9', 117, 18, 186, 88, 2) +
+    box(ink, 106, 10, 208, 7, 3) +
+    box(ink, 106, 109, 208, 6, 3) +
+    box(leaf, 136, 31, 74, 5, 2) +
+    box(sage, 136, 41, 52, 3, 1) +
+    line(sage, 1.5, 'M138 53V93H229') +
+    repeat(5, (i) =>
+      box(
+        i === 4 ? clay : '#7fbba1',
+        145 + i * 17,
+        93 - [11, 22, 17, 29, 40][i],
+        11,
+        [11, 22, 17, 29, 40][i],
+        2,
+      ),
+    ) +
+    dot('#f8d195', 264, 61, 24) +
+    shape(clay, 'M264 61V37A24 24 0 0 1 284.8 73Z') +
+    shape(pine, 'M264 61L284.8 73A24 24 0 0 1 240 61Z') +
+    box(leaf, 248, 91, 32, 3, 1) +
+    box('#f6ba7e', 0, 0, 35, 129) +
+    repeat(3, (i) => box(clay, 3 + i * 12, 0, 5, 129, 2)) +
+    dot('#d47e48', 76, 54, 13) +
+    shape(ink, 'M62 60Q54 33 77 37Q89 38 91 49Q80 50 74 45L69 56Z') +
+    shape(pine, 'M57 102Q55 66 71 65H78Q96 70 90 98Z') +
+    shape(paper, 'M69 66L76 67L80 80Z') +
+    line(pine, 9, 'M82 74L95 80L115 72') +
+    line('#ca7440', 5, 'M117 72L123 69') +
+    lectern +
+    planter(331, 139, 1.18) +
+    repeat(8, (i) =>
+      crowd(i * 51 - 1, 146 + (i % 3) * 4, i % 2 ? ink : '#6e4635', i % 3 ? leaf : clay),
+    ) +
+    repeat(7, (i) =>
+      crowd(i * 59 + 20, 164 - (i % 2) * 5, i % 2 ? '#52362c' : ink, i % 2 ? pine : '#be5e3b'),
+    )
+  );
+}
 export function sceneArt(id) {
   let drawing;
-  if (id === 'meeting' || id === 'interview') drawing = office(id === 'interview');
+  if (id === 'conference') drawing = conference();
+  else if (id === 'meeting' || id === 'interview') drawing = office(id === 'interview');
   else if (id === 'friend' || id === 'free') drawing = park(id === 'free');
   else drawing = storefront(id === 'hotel');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice"

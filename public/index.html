@@ -4,13 +4,14 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self' wss://generativelanguage.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none';"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self' wss://generativelanguage.googleapis.com; worker-src 'self'; base-uri 'none'; form-action 'none';"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Echo · 英语听力</title>
     <link rel="icon" href="/logo.svg" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/listening.css" />
+    <link rel="stylesheet" href="/listen-words.css" />
     <link rel="stylesheet" href="/reading.css" />
     <link rel="stylesheet" href="/writing.css" />
     <link rel="stylesheet" href="/review-book.css" />
@@ -61,8 +62,26 @@
             ></label>
           </div>
           <p id="listenEnglish" lang="en"></p>
+          <div id="dailyPanel">
+            <button id="dailyOpen">
+              <span class="dailyDate" aria-hidden="true"><b></b><span></span></span>
+              <span class="dailyInfo">
+                <strong>今日练习</strong>
+                <small role="status" id="dailyStatus"></small>
+              </span>
+            </button>
+            <button
+              id="dailySettings"
+              class="icon"
+              aria-haspopup="dialog"
+              aria-label="每日更新设置"
+              title="每日更新设置"
+            >
+              <i data-i="sliders"></i>
+            </button>
+          </div>
           <div class="between trackTitle">
-            <h3>本组听力</h3>
+            <h3>内置听力</h3>
             <span id="scores"></span>
           </div>
           <div id="playlist" aria-label="听力场景"></div>
@@ -71,6 +90,7 @@
       <section class="card training">
         <div class="between trainNav">
           <div class="trainModes">
+            <button id="logicMode" aria-pressed="false" hidden>听逻辑</button>
             <button id="quizMode" aria-pressed="true">听力理解</button>
             <button id="writeMode" aria-pressed="false">逐句听写</button>
           </div>
@@ -110,7 +130,19 @@
             </div>
           </div>
           <p id="listenError" role="alert" hidden></p>
+          <div id="conferenceGuide" hidden>
+            <strong id="focusLabel"></strong>
+            <button id="blindPlay" title="按原速播放，暂时隐藏题目和原文">盲听整段</button>
+            <button id="slowLine" title="按 0.8 倍速循环当前句，用左右键换句">慢听本句</button>
+            <button id="fullSpeed" title="按正常语速从头再听">原速复听</button>
+          </div>
+          <section id="blindPanel" hidden>
+            <h2>先听大意</h2>
+            <p>想想讲者要说明什么，有没有转折或保留意见。听完会显示题目。</p>
+            <button id="revealQuiz" class="link">现在看题 <i data-i="right"></i></button>
+          </section>
           <section id="exercise"></section>
+          <section id="lineWords" hidden></section>
           <section id="transcript" hidden></section>
         </div>
         <div class="foot between">
@@ -140,7 +172,7 @@
       <section class="card practice">
         <div class="panelHead between">
           <div class="actions">
-            <h2>情景对话</h2>
+            <h2 id="dialogHeading">情景对话</h2>
             <label class="select"
               ><select id="level" aria-label="英语难度"></select
               ><i data-i="down"></i

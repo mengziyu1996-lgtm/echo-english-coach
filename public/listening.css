@@ -45,9 +45,92 @@ nav.wrap {
   color: var(--sub);
   margin: 2px 0 16px;
 }
+#dailyPanel {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  background: #f7f8f3;
+  margin-bottom: 2px;
+}
+#dailyPanel.current {
+  border-color: #c8e2ce;
+  background: #eaf5ed;
+}
+#dailyOpen {
+  padding: 4px 6px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+.dailyDate {
+  display: grid;
+  flex: none;
+  width: 34px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: white;
+  text-align: center;
+  box-shadow: 0 1px 3px #30493d25;
+  line-height: 1.4;
+  font-size: 16px;
+  font-weight: 700;
+}
+.dailyDate b {
+  font-size: 10px;
+  font-weight: 600;
+  background: #be603d;
+  color: white;
+}
+.dailyInfo {
+  min-width: 0;
+}
+.dailyInfo small {
+  display: block;
+  color: var(--sub);
+  font-weight: 400;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#dailyPanel[data-state='failed'] small {
+  color: #984329;
+}
+#dailySettings {
+  flex: none;
+}
+.dailyForm label {
+  color: var(--dark);
+  padding: 10px 0 13px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dailyForm select {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--air);
+  padding: 6px 10px;
+}
+#content .dailyNotice {
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--dark);
+  background: var(--air);
+}
+.dailyForm .actions {
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+#content .dailyForm button {
+  margin: 0;
+  width: auto;
+  padding: 10px 15px;
+}
 .trackTitle {
-  border-top: 1px solid var(--edge);
-  padding: 18px 0 10px;
+  padding: 12px 0 5px;
 }
 .trackTitle h3 {
   font-size: 15px;
@@ -65,7 +148,7 @@ nav.wrap {
   justify-content: flex-start;
   gap: 14px;
   border: 1px solid transparent;
-  padding: 10px 12px;
+  padding: 8px 12px;
   color: #50665c;
   font-weight: 500;
 }
@@ -133,6 +216,121 @@ nav.wrap {
 .trainBody {
   padding: 24px 30px 22px;
   flex: 1;
+}
+.logicIntro p {
+  margin: 16px 0 20px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.logicGuide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand);
+  font-size: 15px;
+}
+.logicGuide strong {
+  padding: 14px 6px;
+  flex: 1;
+  background: var(--air);
+  text-align: center;
+  border-radius: 12px;
+}
+.logicList,
+.logicPath {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+}
+.logicPick,
+.logicPath li {
+  border: 1px solid var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+}
+.logicPick b,
+.logicPath b {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  color: var(--brand);
+  background: var(--mint);
+  border-radius: 50%;
+}
+.logicPick[aria-pressed='true'] {
+  background: var(--air);
+  border-color: #a8c9b5;
+}
+.logicPick[aria-pressed='true'] b {
+  color: white;
+  background: var(--brand);
+}
+.logicPath li {
+  align-items: flex-start;
+  background: var(--air);
+  font-size: 14px;
+}
+.logicPath li.logicMiss {
+  background: #fff6eb;
+}
+.logicPoint strong {
+  color: var(--brand);
+  margin-right: 9px;
+}
+.logicPath p {
+  font-size: 15px;
+  margin-top: 4px;
+}
+.logicPath small {
+  color: #97441b;
+}
+.logicPath button {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 4px;
+}
+.logicActions {
+  margin-top: 14px;
+}
+@media (max-width: 520px) {
+  .logicGuide {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .logicGuide strong {
+    padding: 8px 2px;
+  }
+  .logicPath li {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+  }
+  .logicPath button {
+    grid-column: 2;
+  }
+  .trainNav:has(#logicMode:not([hidden])) {
+    padding-inline: 10px;
+  }
+  .trainNav:has(#logicMode:not([hidden])) .trainModes {
+    gap: 10px;
+  }
+  .trainNav:has(#logicMode:not([hidden])) .trainModes button {
+    font-size: 13px;
+  }
+  .trainNav:has(#logicMode:not([hidden])) #generate {
+    font-size: 12px;
+    padding-inline: 3px;
+    gap: 4px;
+  }
 }
 #player {
   background: #eaf4ed;
@@ -212,6 +410,55 @@ nav.wrap {
 }
 #exercise {
   padding-top: 22px;
+}
+#conferenceGuide {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--sub);
+}
+#conferenceGuide strong {
+  margin-right: auto;
+  color: var(--dark);
+}
+#conferenceGuide button {
+  border: 1px solid #d8e5da;
+  font-size: 13px;
+  color: var(--brand);
+  border-radius: 20px;
+  padding: 4px 11px;
+}
+#conferenceGuide + #blindPanel + #exercise {
+  padding-top: 16px;
+}
+#blindPanel {
+  text-align: center;
+  margin: 42px auto;
+  max-width: 320px;
+}
+#blindPanel p {
+  color: var(--sub);
+  margin: 10px auto;
+}
+@media (max-width: 530px) {
+  #conferenceGuide {
+    gap: 4px;
+    font-size: 12px;
+  }
+  #conferenceGuide button {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+}
+@media (max-width: 375px) {
+  #focusLabel {
+    display: none;
+  }
+  #conferenceGuide {
+    justify-content: space-between;
+  }
 }
 .helpLine {
   color: var(--sub);
@@ -395,7 +642,7 @@ nav.wrap {
 }
 @media (min-width: 801px) and (max-height: 790px) {
   #listenArt {
-    aspect-ratio: 360/145;
+    aspect-ratio: 360/135;
   }
   #listenEnglish {
     margin-bottom: 9px;
@@ -404,7 +651,7 @@ nav.wrap {
     padding: 12px 0 6px;
   }
   .track {
-    padding-block: 8px;
+    padding-block: 6px;
   }
   .trainModes button {
     padding: 19px 0;
@@ -446,6 +693,38 @@ nav.wrap {
   }
 }
 @media (max-width: 800px) {
+  #dailyPanel {
+    margin-top: 6px;
+    padding: 0;
+    border-radius: 10px;
+  }
+  #dailyOpen {
+    gap: 6px;
+  }
+  .dailyDate {
+    display: flex;
+    width: auto;
+    font-size: 12px;
+    padding: 2px 4px;
+    border-radius: 6px;
+  }
+  .dailyDate b {
+    color: #a34929;
+    background: none;
+    font-size: inherit;
+  }
+  .dailyInfo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .dailyInfo small {
+    font-size: 11px;
+  }
+  #dailySettings {
+    width: 28px;
+  }
   nav.wrap {
     height: auto;
     min-height: 66px;

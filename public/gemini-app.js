@@ -1,9 +1,11 @@
 import { lessons, levels } from './lessons.js';
+import { conferenceLive } from './conference.js';
 
 // The handoff intentionally has no transcript, secret or account parameter.
 export function practiceText(scene, level, mode) {
   if (!Object.hasOwn(lessons, scene) || !Object.hasOwn(levels, level)) throw new Error('练习设置无效');
   const lesson = lessons[scene];
+  if (scene === 'conference' && mode === 'listen') return conferenceLive(level);
   if (mode === 'listen')
     return [
       'Give me an English listening exercise at level ' + level + '. Topic: ' + lesson.name + '.',

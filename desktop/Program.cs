@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Echo 英语陪练")]
 [assembly: AssemblyProduct("Echo English")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.6.1.0")]
 
 internal static class Program
 {
@@ -23,7 +23,7 @@ internal static class Program
     public static string Data;
     public static bool Live;
     public static EventWaitHandle ShowLive;
-    public const string Title = "Echo · 英语陪练 1.6";
+    public const string Title = "Echo · 英语陪练 1.6.1";
     [STAThread]
     public static void Main(string[] args)
     {

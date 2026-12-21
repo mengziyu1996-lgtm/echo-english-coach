@@ -226,6 +226,21 @@ export function mergeProgress(local, remote) {
   };
 }
 
+// WebView2 can reorder object properties on the way back from the native
+// host. Only differences in values and array order require another upload.
+function equalJSON(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a))
+    return Array.isArray(b) && a.length === b.length && a.every((value, i) => equalJSON(value, b[i]));
+  if (Array.isArray(b)) return false;
+  const names = Object.keys(a);
+  return (
+    names.length === Object.keys(b).length &&
+    names.every((key) => Object.hasOwn(b, key) && equalJSON(a[key], b[key]))
+  );
+}
+
 // Re-read before applying a response so cards answered in flight survive.
 // Only write changed fields. Roll back on quota errors before notifying views.
 export function applySnapshot(storage, incoming) {
@@ -233,7 +248,7 @@ export function applySnapshot(storage, incoming) {
     merged = mergeProgress(before, incoming);
   const changes = [];
   for (const [name, key] of Object.entries(keys)) {
-    if (JSON.stringify(before[name]) === JSON.stringify(merged[name])) continue;
+    if (equalJSON(before[name], merged[name])) continue;
     const raw = storage.getItem(key);
     const previous = JSON.parse(raw) || {};
     let value = merged[name];
@@ -264,5 +279,5 @@ export function applySnapshot(storage, incoming) {
       raw === null ? storage.removeItem(key) : storage.setItem(key, raw);
     throw error;
   }
-  return { changed: changes.length > 0, dirty: JSON.stringify(merged) !== JSON.stringify(incoming) };
+  return { changed: changes.length > 0, dirty: !equalJSON(merged, incoming) };
 }

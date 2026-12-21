@@ -280,6 +280,18 @@ test('edits during a request survive applying the reply and require one more upl
   assert.deepEqual(applySnapshot(local, after), { changed: false, dirty: false });
 });
 
+test('reordering object properties in WebView2 does not trigger repeated uploads', () => {
+  const local = storage({ [keys.vocabulary]: cards(a, b).vocabulary, [keys.log]: diary(a, b).toJSON() });
+  const outgoing = readSnapshot(local);
+  const reordered = JSON.parse(JSON.stringify(outgoing), (_, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      : value,
+  );
+  assert.notEqual(JSON.stringify(reordered), JSON.stringify(outgoing));
+  assert.deepEqual(applySnapshot(local, reordered), { changed: false, dirty: false });
+});
+
 test('a storage failure restores replaced keys and removes any new keys already written', () => {
   const local = storage({ [keys.vocabulary]: { deck: 'basic', ...cards(a).vocabulary } });
   const original = new Map(local.data);

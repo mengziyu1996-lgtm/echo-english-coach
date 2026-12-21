@@ -79,6 +79,19 @@ internal sealed partial class EchoWindow
                         await Expect(core,"document.querySelector('#githubSync').offsetWidth>0",10);
                         await Take(core,"syncSettings");
                         await core.ExecuteScriptAsync("document.querySelector('#close').click()");
+                        await core.ExecuteScriptAsync(@"import('/progress-merge.js').then(m=>{
+                            window.syncSample=m.readSnapshot(localStorage);
+                            window.chrome.webview.addEventListener('message',({data})=>{
+                                if(!data?.roundTrip)return;
+                                window.reordered=JSON.stringify(window.syncSample)!==JSON.stringify(data.roundTrip);
+                                window.roundTrip=m.applySnapshot(localStorage,data.roundTrip);
+                            });
+                        })");
+                        await Expect(core,"window.syncSample",10);
+                        core.PostWebMessageAsJson("{\"roundTrip\":"+await core.ExecuteScriptAsync("window.syncSample")+"}");
+                        await Expect(core,"window.roundTrip",10);
+                        Log("Native progress round-trip: "+await core.ExecuteScriptAsync("[window.reordered,window.roundTrip]"));
+                        await Expect(core,"!window.roundTrip.dirty && !window.roundTrip.changed",1);
                     }
                     Log(page+" loaded");
                 }

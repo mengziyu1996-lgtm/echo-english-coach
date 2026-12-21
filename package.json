@@ -1,6 +1,6 @@
 {
   "name": "echo-english-coach",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Local English practice with quota-aware CLI routing and optional Gemini Live",
   "type": "module",
   "private": true,

@@ -1,7 +1,7 @@
 import { node, button } from './ui.js';
 import { logicPoints, scrambled } from './conference.js';
 
-export function drawLogic({ area, clip, attempt, play, link, record, redraw, quiz }) {
+export function drawLogic({ area, clip, attempt, play, link, record, redraw, quiz, retell }) {
   const points = logicPoints(clip);
   const work = (attempt.logic ||= { order: scrambled(points.length), picks: [], done: false });
   const { picks, order } = work;
@@ -131,6 +131,7 @@ export function drawLogic({ area, clip, attempt, play, link, record, redraw, qui
   const actions = node('div', 'between logicActions');
   actions.append(
     button('再排一次', reset, 'link', 'restart'),
+    button('复述要点', retell, 'link', 'wave'),
     button('做理解题', quiz, 'primary', 'right'),
   );
   area.append(list, actions);

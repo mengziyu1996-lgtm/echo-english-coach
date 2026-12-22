@@ -1,8 +1,10 @@
 import { readProgress } from './vocab-engine.js';
 import { wordBank } from './word-bank.js';
+import { mergeSkills, skillKey } from './listen-skills.js';
 import { StudyLog, maxGoal, kinds, validTimestamp, localDay, moveDay, fingerprint } from './days.js';
 
 export const keys = {
+  skills: skillKey,
   vocabulary: 'echo.vocabulary.v1',
   plan: 'echo.plan.v1',
   log: 'echo.studyDays.v1',
@@ -41,6 +43,7 @@ export function readSnapshot(storage) {
   const reading = get(keys.reading, {});
   const snapshot = {
     version: 1,
+    skills: JSON.parse(storage.getItem(keys.skills) ?? '[]'),
     vocabulary: { sequence: vocabulary.sequence, records: vocabulary.records },
     plan: readPlan(get(keys.plan, null)),
     log: get(keys.log, new StudyLog().toJSON()),
@@ -68,7 +71,8 @@ function readBooks(raw) {
   return { results, updated };
 }
 function validate(data) {
-  requireValid(data?.version === 1 && object(data.log) && object(data.plan) && object(data.reading));
+  const compatible = data?.version === 1 || (data?.version === 2 && Array.isArray(data.skills));
+  requireValid(compatible && object(data.log) && object(data.plan) && object(data.reading));
   const { vocabulary: v, plan, log, reading } = data;
   requireValid(
     Array.isArray(v?.records) &&
@@ -85,7 +89,8 @@ function validate(data) {
         (r.history === undefined ||
           (Array.isArray(r.history) && r.history.length === normalized.history.length)) &&
         r.updatedAt === normalized.updatedAt &&
-        r.learned === normalized.learned,
+        r.learned === normalized.learned &&
+        r.listening === normalized.listening,
     );
   }
   requireValid(goal(plan.review) && goal(plan.learn) && validTimestamp(plan.updatedAt));
@@ -117,6 +122,7 @@ function validate(data) {
   return {
     records,
     sequence: v.sequence,
+    skills: mergeSkills(data.skills),
     plan: readPlan(plan),
     log: cleanLog,
     reading: readBooks(reading),
@@ -132,6 +138,8 @@ function union(a, b) {
 }
 function combineRecord(a, b) {
   if (!a || !b) return a || b;
+  if (a.listening === 'new' && b.listening !== 'new') return b;
+  if (b.listening === 'new' && a.listening !== 'new') return a;
   // A newer review owns the next interval. Preserve unique dates even when
   // both machines worked offline. Equal-day conflicts count as one attempt.
   const latest = a.last === b.last ? prefer(a, b) : a.last > b.last ? a : b;
@@ -217,8 +225,17 @@ export function mergeProgress(local, remote) {
   ]);
   // Normalize order for byte-identical snapshots and no-op syncs.
   const records = [...readProgress({ records: pairs, sequence }, wordBank).records];
+  const skills = mergeSkills(a.skills, b.skills);
+  // Older desktop clients discard unknown fields. Once a listening entry
+  // exists, make them stop safely until they upgrade instead of erasing it.
+  const enhanced =
+    skills.length > 0 ||
+    records.some(([, r]) => r.listening) ||
+    remote?.version === 2 ||
+    local.version === 2;
   return {
-    version: 1,
+    version: enhanced ? 2 : 1,
+    ...(enhanced && { skills }),
     vocabulary: { sequence, records },
     plan: prefer(a.plan, b.plan),
     log: mergeLog(a.log, b.log),

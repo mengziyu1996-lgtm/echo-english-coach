@@ -60,6 +60,43 @@ function fake({ tags = [installed], show = installed, answer = result, redirect,
   return { coach, local, calls };
 }
 
+test('Local retelling constrains the reply to the available sentence indices without CLI calls', async () => {
+  const answer = {
+    points: [
+      { idea: '原定周五见面', hit: true, line: 0 },
+      { idea: '改到了周四', hit: false, line: 1 },
+    ],
+    feedback: '再听第二句，注意实际见面时间的变化。',
+  };
+  const { coach, calls } = fake({ answer });
+  const req = {
+    mode: 'retell',
+    route: 'ollama',
+    models: { ollama: defaultModel },
+    summary: '本来是周五。',
+  };
+  for (const count of [2, 3, 5, 6]) {
+    const lines = [
+      "We'd planned to meet on Friday.",
+      "Now it's Thursday.",
+      ...Array(count - 2).fill('Please confirm.'),
+    ];
+    const reply = await coach.ask({ ...req, lines });
+    assert.deepEqual(reply, { ...answer, provider: 'ollama', model: defaultModel, skipped: [] });
+    const { format, model } = calls.at(-1).data;
+    assert.equal(model, defaultModel);
+    assert.deepEqual(format.required, ['points', 'feedback']);
+    const points = format.properties.points;
+    assert.equal(points.maxItems, Math.min(4, count));
+    assert.equal(points.minItems, 2);
+    assert.deepEqual(
+      points.items.properties.line.enum,
+      lines.map((_, i) => i),
+    );
+    assert.equal(points.items.properties.hit.type, 'boolean');
+  }
+});
+
 test('Ollama model IDs accept local namespaces, tags and quantization, never remote tags or URLs', () => {
   for (const model of [
     '',

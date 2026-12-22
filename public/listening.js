@@ -10,12 +10,23 @@ import { sceneFor } from './daily.js';
 import { focusFor } from './conference.js';
 import { listenWords } from './listen-words.js';
 import { drawLogic } from './logic.js';
+import { drawGaps, drawRetell, addReflection, setupReport } from './listen-practice.js';
+import { quizSkill } from './listen-skills.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const code = (scene, level) => scene + '-' + level;
 const scenes = Object.keys(bank);
 const time = (t) => Math.floor(t / 60) + ':' + pad(Math.floor(t % 60));
-export function initListening({ api, names, getRoute, getModel, progress, daily }) {
+export function initListening({
+  api,
+  names,
+  getRoute,
+  getModel,
+  progress,
+  daily,
+  training,
+  practiceEar,
+}) {
   let scene = daily.get().enabled ? sceneFor(daily.get().day, daily.get().track) : 'cafe',
     level = daily.get().level,
     kind = scene === 'conference' ? 'logic' : 'quiz',
@@ -42,6 +53,7 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
     open(pack.scene, pack);
   };
   const drawDaily = dailyPanel({
+    training,
     daily,
     names,
     getRoute,
@@ -60,6 +72,30 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
     if (!answers.has(clip)) answers.set(clip, { notes: [] });
     return answers.get(clip);
   };
+  function record(id, skill, correct, note = false) {
+    const source = activityId('') || current.lines.map((row) => row[0]).join('|');
+    training.record({ id: source + '|' + id, skill, correct, note });
+  }
+  function finish(mode) {
+    player.stop();
+    progress.record(
+      'listening',
+      activityId(mode) || mode + '|' + current.lines.map((row) => row[0]).join('|'),
+    );
+  }
+  function cancelRetell() {
+    const task = attempt?.retell;
+    if (!task?.request) return false;
+    task.request.abort();
+    delete task.request;
+    return true;
+  }
+  function replayLine(i, previous = false) {
+    if (i === undefined) return practice('full');
+    if ($('#repeat').getAttribute('aria-pressed') === 'true') player.loop();
+    if (previous) player.play(Math.max(0, i - 1), true, false, i);
+    else player.play(i, true, true);
+  }
   function error(msg = '') {
     $('#listenError').textContent = msg;
     $('#listenError').hidden = !msg;
@@ -95,6 +131,8 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
       if (playing && !heard) {
         touched = true;
         heard = true;
+        attempt.heard = true;
+        if (kind === 'gap' && !attempt.gaps?.done) attempt.gaps?.update?.();
         for (const b of area.querySelectorAll('.choice')) b.disabled = false;
         const hint = $('#firstHint');
         if (hint) hint.hidden = true;
@@ -113,15 +151,16 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
           ? position
           : position + '   ·   ' + time(total * progress) + ' / ' + time(total);
       if ($('#position').textContent !== counter) $('#position').textContent = counter;
-      const labelText = tts || current.provider
-        ? current.provider
-          ? (current.day
-              ? (current.day === daily.get().day ? '今日听力' : current.day.slice(5)) + ' · '
-              : '') +
-            names[current.provider] +
-            ' · 系统朗读'
-          : '系统朗读'
-        : sourceLabel;
+      const labelText =
+        tts || current.provider
+          ? current.provider
+            ? (current.day
+                ? (current.day === daily.get().day ? '今日听力' : current.day.slice(5)) + ' · '
+                : '') +
+              names[current.provider] +
+              ' · 系统朗读'
+            : '系统朗读'
+          : sourceLabel;
       $('#playerOrigin').title = current.model || '';
       if ($('#playerOrigin').textContent !== labelText) $('#playerOrigin').textContent = labelText;
       for (let n = 0; n < bars.length; n++)
@@ -142,6 +181,8 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
       !blind &&
       (!script.hidden ||
         (kind === 'quiz' && attempt.choice !== undefined) ||
+        (kind === 'gap' && attempt.gaps?.done) ||
+        (kind === 'retell' && attempt.retell?.result) ||
         (kind === 'logic' && attempt.logic?.done));
     if (visible && !words.childElementCount) {
       const content = listenWords(
@@ -278,6 +319,7 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
           if (!heard || attempt.choice !== undefined) return;
           player.stop();
           attempt.choice = i;
+          record('quiz', quizSkill(current.question), i === current.answer);
           progress.record('listening', activityId('quiz'));
           drawExercise();
           drawList();
@@ -332,7 +374,10 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
       '核对听写',
       () => {
         if (!note.text.trim()) return;
-        if (!note.checked) progress.record('listening', activityId('dict-' + i));
+        if (!note.checked) {
+          progress.record('listening', activityId('dict-' + i));
+          record('dict-' + i, 'detail', compare(reference, note.text).correct);
+        }
         note.checked = true;
         drawExercise();
       },
@@ -389,9 +434,31 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
     area.replaceChildren();
     $('#logicMode').hidden = scene !== 'conference';
     $('#logicMode').setAttribute('aria-pressed', String(kind === 'logic'));
+    $('#gapMode').setAttribute('aria-pressed', String(kind === 'gap'));
+    $('#retellMode').setAttribute('aria-pressed', String(kind === 'retell'));
     $('#quizMode').setAttribute('aria-pressed', String(kind === 'quiz'));
     $('#writeMode').setAttribute('aria-pressed', String(kind === 'write'));
-    if (kind === 'logic')
+    if (kind === 'gap' || kind === 'retell') {
+      const draw = kind === 'gap' ? drawGaps : drawRetell;
+      draw({
+        area,
+        attempt,
+        clip: current,
+        level,
+        play: replayLine,
+        stop: () => player.stop(),
+        finish,
+        record,
+        api,
+        getRoute,
+        getModel,
+        names,
+        redraw: drawExercise,
+        change: changeKind,
+        practiceEar,
+        focus: training.focus(),
+      });
+    } else if (kind === 'logic')
       drawLogic({
         area,
         clip: current,
@@ -403,13 +470,26 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
         },
         record: () => {
           player.stop();
+          record(
+            'logic',
+            'logic',
+            attempt.logic.picks.every((id, i) => id === i),
+          );
           progress.record('listening', activityId('logic'));
         },
         redraw: drawExercise,
         quiz: () => changeKind('quiz'),
+        retell: () => changeKind('retell'),
       });
     else if (kind === 'quiz') drawQuiz();
     else drawWriting();
+    if (
+      (kind === 'gap' && attempt.gaps?.done) ||
+      (kind === 'retell' && attempt.retell?.result) ||
+      (kind === 'logic' && attempt.logic?.done) ||
+      (kind === 'quiz' && attempt.choice !== undefined)
+    )
+      addReflection(area, attempt, record);
     showWords();
     const higher = Object.keys(levels)[Object.keys(levels).indexOf(level) + 1];
     $('#nextClip span').textContent =
@@ -422,6 +502,7 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
             : '下一题';
   }
   function open(s, clip) {
+    cancelRetell();
     if (request) request.abort();
     player.stop(true);
     if (!view.hidden) stopSpeaking();
@@ -450,6 +531,7 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
   function changeKind(next) {
     if (blind) revealQuiz();
     if (kind === next) return;
+    cancelRetell();
     kind = next;
     setRevealed(false);
     player.setSingle(kind === 'write');
@@ -472,7 +554,14 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
     try {
       const item = await api(
         'ask',
-        { mode: 'listen', scene, level, route: getRoute(), avoid: openings },
+        {
+          mode: 'listen',
+          scene,
+          level,
+          route: getRoute(),
+          avoid: openings,
+          ...(training.focus().length && { focus: training.focus() }),
+        },
         token.signal,
       );
       if (token.signal.aborted) return;
@@ -498,6 +587,7 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
       level = higher;
       return open(scene);
     }
+    if (kind === 'gap' || kind === 'retell') return open(scenes[n % scenes.length]);
     if (n < scenes.length) {
       if (kind === 'write') return open(scenes[n]);
       const unanswered = scenes.slice(n).find((s) => answerFor(builtIn(s)).choice === undefined);
@@ -590,6 +680,40 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
   $('#repeat').onclick = () => player.loop();
   $('#quizMode').onclick = () => changeKind('quiz');
   $('#logicMode').onclick = () => changeKind('logic');
+  $('#gapMode').onclick = () => changeKind('gap');
+  $('#retellMode').onclick = () => changeKind('retell');
+  setupReport({
+    training,
+    practice(mode) {
+      if (mode === 'ear') return practiceEar();
+      if (mode === 'slow') return practice('slow');
+      if (mode === 'logic' && scene !== 'conference') open('conference');
+      if (
+        mode === 'retell' &&
+        training.focus()[0] === 'intent' &&
+        !current.lines.some(([en]) => en.endsWith('?'))
+      ) {
+        level = 'B2';
+        open('conference');
+      }
+      if (
+        mode === 'gap' &&
+        training.focus()[0] === 'numbers' &&
+        !current.lines.some(([en]) =>
+          /\d|\b(one|two|three|four|five|ten|twice|half|third|percent)\b/i.test(en),
+        )
+      ) {
+        level = 'B1';
+        open('conference');
+      }
+      changeKind(mode);
+      if (mode === 'gap' && attempt.gaps?.done) delete attempt.gaps;
+      if (mode === 'logic' && attempt.logic?.done) delete attempt.logic;
+      if (mode === 'retell' && attempt.retell?.result) delete attempt.retell;
+      drawExercise();
+      practice('blind');
+    },
+  });
   $('#writeMode').onclick = () => changeKind('write');
   $('#showScript').onclick = () => setRevealed(script.hidden);
   $('#nextClip').onclick = next;
@@ -636,7 +760,11 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
     if (e.key === 'ArrowRight') $('#nextLine').click();
   });
   $('#notebook').addEventListener('click', () => player.stop());
+  document.addEventListener('echo-models', () => {
+    if (kind === 'retell' && !attempt.retell?.request) drawExercise();
+  });
   window.addEventListener('pagehide', () => {
+    cancelRetell();
     request?.abort();
     player.stop();
   });
@@ -644,6 +772,7 @@ export function initListening({ api, names, getRoute, getModel, progress, daily 
   return {
     leave() {
       request?.abort();
+      if (cancelRetell()) drawExercise();
       player.stop();
     },
     resume(s, l) {

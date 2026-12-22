@@ -24,6 +24,8 @@
     <link rel="stylesheet" href="/progress-sync.css" />
     <link rel="stylesheet" href="/checkin.css" />
     <link rel="stylesheet" href="/gemini-app.css" />
+    <link rel="stylesheet" href="/listen-practice.css" />
+    <link rel="stylesheet" href="/ear-words.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -84,6 +86,9 @@
               <i data-i="sliders"></i>
             </button>
           </div>
+          <button id="skillReport" aria-haspopup="dialog">
+            <i data-i="curve"></i><strong>薄弱项分析</strong><span id="skillSummary">近 7 天</span><i data-i="right"></i>
+          </button>
           <div class="between trackTitle">
             <h3>内置听力</h3>
             <span id="scores"></span>
@@ -95,10 +100,12 @@
         <div class="between trainNav">
           <div class="trainModes">
             <button id="logicMode" aria-pressed="false" hidden>听逻辑</button>
-            <button id="quizMode" aria-pressed="true">听力理解</button>
-            <button id="writeMode" aria-pressed="false">逐句听写</button>
+            <button id="gapMode" aria-pressed="false">关键词填空</button>
+            <button id="retellMode" aria-pressed="false">听后复述</button>
+            <button id="quizMode" aria-pressed="true"><span class="wideMode">听力</span>理解</button>
+            <button id="writeMode" aria-pressed="false"><span class="wideMode">逐句</span>听写</button>
           </div>
-          <button class="link" id="generate"><i data-i="magic"></i><span>AI 出新题</span></button>
+          <button class="link" id="generate" title="AI 出新题"><i data-i="magic"></i><span>AI 出新题</span></button>
         </div>
         <div class="trainBody">
           <div id="player">

@@ -67,6 +67,7 @@ export function queueCoach(send) {
 export function createDaily({
   ask,
   enabledByDefault,
+  getFocus = () => [],
   getRoute,
   today = localDay,
   store = () => window.localStorage,
@@ -142,7 +143,11 @@ export function createDaily({
       .map((p) => p.lines[0][0]);
     publish({ status: 'loading', route, difficulty });
     if (signal.aborted) return;
-    const result = await ask({ mode: 'daily', route, scene, level: difficulty, day, avoid }, signal);
+    const focus = getFocus();
+    const result = await ask(
+      { mode: 'daily', route, scene, level: difficulty, day, avoid, ...(focus.length && { focus }) },
+      signal,
+    );
     if (signal.aborted) return;
     const pack = { ...result, day, scene, level: difficulty };
     if (!validPack(pack)) throw Error('Invalid daily lesson');

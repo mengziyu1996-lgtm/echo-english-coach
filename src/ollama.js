@@ -11,6 +11,13 @@ const object = (properties) => ({
 });
 const array = (items, minItems, maxItems) => ({ type: 'array', items, minItems, maxItems });
 const feedback = object({ original: text, better: text, why: text });
+function retellFormat(lineCount) {
+  const line = { type: 'integer', enum: [0, 1, 2, 3, 4, 5].slice(0, lineCount) };
+  return object({
+    points: array(object({ idea: text, hit: { type: 'boolean' }, line }), 2, Math.min(4, lineCount)),
+    feedback: text,
+  });
+}
 const quiz = (minLines, maxLines) => ({
   lines: array(array(text, 2, 2), minLines, maxLines),
   question: text,
@@ -116,7 +123,7 @@ export function createOllama({ request = httpRequest } = {}) {
     }
   }
 
-  async function ask({ model, mode, scene, prompt, signal, timeout = 170000 }) {
+  async function ask({ model, mode, scene, lineCount = 6, prompt, signal, timeout = 170000 }) {
     if (!validModelId('ollama', model)) throw localOnly();
     const deadline = AbortSignal.timeout(timeout);
     const stop = signal ? AbortSignal.any([deadline, signal]) : deadline;
@@ -136,9 +143,12 @@ export function createOllama({ request = httpRequest } = {}) {
         model: id,
         stream: false,
         messages: [{ role: 'user', content: prompt }],
-        format: conference
-          ? object({ ...formats[mode].properties, outline: array(array(text, 2, 2), 2, 5) })
-          : formats[mode],
+        format:
+          mode === 'retell'
+            ? retellFormat(lineCount)
+            : conference
+              ? object({ ...formats[mode].properties, outline: array(array(text, 2, 2), 2, 5) })
+              : formats[mode],
         options: { temperature: 0.35, num_predict: ['write', 'daily'].includes(mode) ? 3072 : 1024 },
       };
       if (

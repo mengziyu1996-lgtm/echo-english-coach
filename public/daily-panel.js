@@ -1,8 +1,9 @@
 import { $, button, node, modal, show, toast } from './ui.js';
 import { levels } from './lessons.js';
 import { providerLabel } from './models.js';
+import { skills } from './listen-skills.js';
 
-export function dailyPanel({ daily, names, getRoute, getModel, openPack, selected }) {
+export function dailyPanel({ daily, names, getRoute, getModel, openPack, selected, training }) {
   const panel = $('#dailyPanel'),
     open = $('#dailyOpen'),
     status = $('#dailyStatus');
@@ -63,6 +64,9 @@ export function dailyPanel({ daily, names, getRoute, getModel, openPack, selecte
       '每天首次打开时生成一套听力、阅读、写作和对话练习。当天重开会沿用已保存的内容。',
     );
     const model = node('p', '', '出题模型 · ' + label(getRoute()) + '。可在右上角更改模型。');
+    const focus = training.focus();
+    if (focus.length)
+      text.append(' 下次听力出题侧重' + focus.map((id) => skills[id]).join('、') + '，只附加练习类别。');
     const cost = node(
       'p',
       '',

@@ -1,5 +1,6 @@
 import { button, mark, node, speak } from './ui.js';
 import { extractListenWords } from './listen-lexicon.js';
+import { reviewWords } from './key-gaps.js';
 
 export function listenWords(lines, playLine, beforeSpeak) {
   const words = extractListenWords(lines);
@@ -27,6 +28,23 @@ export function listenWords(lines, playLine, beforeSpeak) {
     actions.append(replay, mark(text, meaning));
     const definition = node('div', 'listenWordMeaning');
     definition.append(say, node('span', '', meaning));
+    const matches = reviewWords(text);
+    if (matches.length) {
+      const add = button(
+        '加入复习',
+        () => {
+          const detail = { words: matches };
+          document.dispatchEvent(new CustomEvent('echo-listening-words', { detail }));
+          if (detail.matched?.length) {
+            add.disabled = true;
+            add.textContent = '已加入';
+          }
+        },
+        'link reviewHear',
+      );
+      add.title = '把 ' + matches.join('、') + ' 加入听音选义';
+      definition.append(add);
+    }
     row.append(definition, actions, node('p', '', tip));
     section.append(row);
   }

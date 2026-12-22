@@ -42,6 +42,19 @@ internal sealed partial class EchoWindow
                 await core.ExecuteScriptAsync(@"document.querySelector('#quizMode').click()");
                 await Expect(core,@"document.querySelectorAll('.choice').length===3",10);
                 Log("Conference listening, logic and vocabulary passed");
+                await core.ExecuteScriptAsync("document.querySelector('#gapMode').click()");
+                await Expect(core,"document.querySelectorAll('.gapField').length>=2",10);
+                await Take(core,"keywords");
+                await core.ExecuteScriptAsync("document.querySelector('#gapCheck').click()");
+                await Expect(core,"document.querySelector('#gapRetry') && document.querySelector('.gapReview')",10);
+                await core.ExecuteScriptAsync("document.querySelector('#retellMode').click()");
+                await Expect(core,"document.querySelector('#retellSelf') && document.querySelector('.retellLive')",10);
+                await Take(core,"retell");
+                await core.ExecuteScriptAsync("document.querySelector('#retellSelf').click();document.querySelectorAll('.selfAssess button:first-child').forEach(b=>b.click());document.querySelector('#retellSave').click();document.querySelector('#skillReport').click()");
+                await Expect(core,"document.querySelectorAll('.skillRow').length>=2",10);
+                await Take(core,"skillReport");
+                await core.ExecuteScriptAsync("document.querySelector('#close').click()");
+                Log("Keywords, retelling and skill history passed");
                 Log("US voices: "+await core.ExecuteScriptAsync(@"speechSynthesis.getVoices().filter(v=>v.lang==='en-US').map(v=>v.name)"));
                 await core.ExecuteScriptAsync(@"window.readTest='starting';
                   import('/player.js').then(({makePlayer})=>{
@@ -92,6 +105,13 @@ internal sealed partial class EchoWindow
                         await Expect(core,"window.roundTrip",10);
                         Log("Native progress round-trip: "+await core.ExecuteScriptAsync("[window.reordered,window.roundTrip]"));
                         await Expect(core,"!window.roundTrip.dirty && !window.roundTrip.changed",1);
+                        await core.ExecuteScriptAsync("document.querySelector('[data-word-mode=ear]').click()");
+                        await Expect(core,"document.querySelectorAll('.earChoice').length===4 && !document.querySelector('.wordEnglish')",10);
+                        await Expect(core,"document.querySelector('.earTrack span.running')",48);
+                        await Take(core,"earWords");
+                        await core.ExecuteScriptAsync("document.querySelector('#earReveal').click()");
+                        await Expect(core,"document.querySelector('#earNext') && document.querySelector('.wordEnglish')",10);
+                        Log("Auditory vocabulary and native pronunciation passed");
                     }
                     Log(page+" loaded");
                 }

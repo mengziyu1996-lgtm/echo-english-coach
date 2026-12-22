@@ -1,0 +1,446 @@
+.training {
+  container-type: inline-size;
+}
+.listenWordMeaning .reviewHear {
+  font-size: 12px;
+  padding: 2px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+}
+.training .trainModes {
+  gap: clamp(12px, 3cqw, 24px);
+}
+.training .trainModes button {
+  font-size: clamp(14px, 2.4cqw, 16px);
+  gap: 0;
+}
+#skillReport {
+  margin: 8px 0 1px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: #f0f6f1;
+  color: var(--brand);
+  gap: 7px;
+  font-size: 13px;
+}
+#skillReport strong {
+  font-weight: 600;
+}
+#skillReport i:last-child svg {
+  width: 14px;
+}
+#skillSummary {
+  font-weight: 400;
+  color: var(--sub);
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.skillAdvice {
+  border-radius: 15px;
+  background: #eaf4ed;
+  color: var(--dark);
+  padding: 15px 17px;
+}
+.skillAdvice strong {
+  display: block;
+  margin-bottom: 4px;
+}
+.skillRows {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 0 3px;
+}
+.skillRow {
+  display: grid;
+  grid-template-columns: 5.3em 1fr minmax(6em, auto);
+  align-items: center;
+  gap: 11px;
+  font-size: 14px;
+}
+.skillRow small {
+  color: var(--sub);
+  text-align: right;
+  font-size: 12px;
+}
+.skillRow progress {
+  appearance: none;
+  height: 7px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.skillRow progress::-webkit-progress-bar {
+  background: #f7e8db;
+}
+.skillRow progress::-webkit-progress-value {
+  background: #2c856b;
+  border-radius: 8px;
+}
+#content .skillRules {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.skillIntro {
+  margin-top: 15px;
+}
+.skillEar {
+  width: 100%;
+  margin-top: 9px;
+}
+.gapForm,
+.retellList {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+.gapRow,
+.retellPoint {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 11px;
+  padding: 10px 13px;
+  background: #f7f9f6;
+  border: 1px solid #e9eee7;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.gapPhrase {
+  font-size: 16px;
+  line-height: 2.15;
+  color: #243d36;
+}
+.gapField {
+  display: inline-block;
+  max-width: 92%;
+  vertical-align: baseline;
+  color: var(--brand);
+  line-height: 1.4;
+  padding: 2px 4px;
+  text-align: center;
+  border: 1px solid #bad9ca;
+  border-radius: 6px;
+  background: white;
+  font-weight: 600;
+  box-shadow: inset 0 -2px #ddece0;
+}
+.gapField:focus,
+.retellInput:focus {
+  outline: 2px solid #b5d6c6;
+  outline-offset: 1px;
+  border-color: var(--brand);
+}
+.gapRow.isHit,
+.retellPoint.isHit {
+  background: #f1f8f2;
+  border-color: #e1efe3;
+}
+.gapRow.isMiss,
+.retellPoint.isMiss {
+  background: #fff6ed;
+  border-color: #f4e8d7;
+}
+.gapRow .gapPhrase strong,
+.gapNote b,
+.retellPoint small {
+  color: #126249;
+}
+.isMiss .gapPhrase strong,
+.isMiss .gapNote b,
+.retellPoint.isMiss small {
+  color: #ad471f;
+}
+.gapRow .gapPhrase strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.gapNote {
+  display: flex;
+  gap: 5px 13px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--sub);
+}
+.lineReplay {
+  height: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 5px;
+  background: #e4efe8;
+  color: var(--brand);
+  padding: 0 8px;
+}
+.lineReplay:hover:not(:disabled) {
+  background: #d7e9db;
+}
+.lineReplay svg {
+  width: 15px;
+  height: 15px;
+}
+.gapReview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 9px;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.practiceActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.practiceActions .primary {
+  padding: 10px 18px;
+  margin-left: auto;
+  font-size: 14px;
+}
+.practiceActions .link {
+  padding-inline: 0;
+}
+.retellLive {
+  margin-right: auto;
+}
+.retellLive ~ .primary {
+  margin-left: 0;
+}
+.retellInput {
+  display: block;
+  border: 1px solid #cddcd3;
+  border-radius: 12px;
+  width: 100%;
+  min-height: 95px;
+  background: #fcfdfb;
+  padding: 12px 15px;
+  font-size: 15px;
+  line-height: 1.6;
+  resize: vertical;
+}
+.retellSource {
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+.retellSource:empty {
+  display: none;
+}
+.retellQuote {
+  margin: 8px 0 12px;
+  padding: 9px 15px;
+  border-left: 3px solid #badbca;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f6f8f3;
+}
+.retellPoint {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  font-size: 14px;
+}
+.retellPoint strong {
+  font-weight: 600;
+}
+.retellPoint p {
+  font-size: 14px;
+  color: var(--sub);
+  margin-top: 3px;
+}
+.retellPoint small {
+  font-weight: 600;
+}
+.selfAssess {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.selfAssess button,
+.reflectionTag {
+  background: white;
+  border: 1px solid #dce5db;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.selfAssess button[aria-pressed='true'] {
+  background: var(--brand);
+  color: white;
+  border-color: var(--brand);
+}
+.selfAssess button:last-child[aria-pressed='true'] {
+  background: #ad522b;
+  border-color: #ad522b;
+}
+.retellAdvice {
+  margin-top: 12px;
+  border-radius: 11px;
+  background: #eff5ed;
+  padding: 12px 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.retellError {
+  font-size: 13px;
+  color: #a43f24;
+  margin-top: 9px;
+}
+.retellPreview {
+  color: var(--brand);
+  font-size: 14px;
+  margin-top: 12px;
+}
+.retellPreview summary {
+  cursor: pointer;
+}
+.retellPreview p {
+  padding: 10px 13px;
+  background: #f6f8f5;
+  max-height: 205px;
+  overflow: auto;
+  white-space: pre-line;
+}
+.listenReflect {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid var(--edge);
+  font-size: 12px;
+  color: var(--sub);
+}
+.listenReflect .link {
+  font-size: 12px;
+  padding: 3px 5px;
+}
+.listenReflect .link i svg {
+  width: 15px;
+  height: 15px;
+}
+.reflectionTag:disabled {
+  opacity: 1;
+  background: var(--mint);
+  color: var(--brand);
+}
+@container (max-width:605px) {
+  .training .trainNav {
+    padding-inline: 15px;
+  }
+  .training .trainModes {
+    gap: 15px;
+  }
+  .training .trainModes .wideMode {
+    display: none;
+  }
+  .trainModes button {
+    padding-block: 16px;
+  }
+  .training #generate {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+}
+@container (max-width:440px) {
+  .training .trainNav {
+    padding-inline: 10px;
+  }
+  .training .trainModes,
+  .training .trainNav:has(#logicMode) .trainModes {
+    gap: 10px;
+  }
+  .training .trainModes button {
+    font-size: 13px;
+  }
+  .training #generate span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .training #generate i {
+    display: inline-flex;
+  }
+  .training .logicActions button,
+  .training .practiceActions button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .training .practiceActions .primary,
+  .training .logicActions .primary {
+    padding-inline: 11px;
+  }
+  .training .logicActions .link {
+    padding-inline: 3px;
+  }
+  .retellPoint,
+  .gapRow {
+    gap: 6px;
+    padding: 8px;
+  }
+  .lineReplay {
+    padding: 3px 5px;
+  }
+  .lineReplay span {
+    display: none;
+  }
+  .retellPoint:has(.selfAssess) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .selfAssess {
+    grid-column: 2;
+  }
+  .retellLive {
+    flex-basis: 100%;
+    justify-content: start;
+  }
+  .gapPhrase {
+    font-size: 15px;
+  }
+  .gapReview {
+    flex-wrap: wrap;
+  }
+}
+@container (max-width:330px) {
+  .training .trainModes button,
+  .training .trainNav:has(#logicMode:not([hidden])) .trainModes button {
+    font-size: 12px;
+  }
+  .training .trainNav:has(#logicMode:not([hidden])) .trainModes {
+    gap: 7px;
+  }
+  .training .logicActions button i {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  #skillReport {
+    padding-block: 4px;
+    margin: 4px 0 0;
+    font-size: 12px;
+  }
+}
+@media (max-width: 430px) {
+  .skillRow {
+    grid-template-columns: 5em 1fr 6em;
+    font-size: 13px;
+    gap: 7px;
+  }
+  #skillReport {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+}

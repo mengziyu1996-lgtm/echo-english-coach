@@ -20,6 +20,7 @@ import { lessons, levels, first, compact, liveBrief } from './lessons.js';
 import { sceneArt } from './art.js';
 import { createLive } from './live.js';
 import { initListening } from './listening.js';
+import { createSkills } from './listen-skills.js';
 import { createDaily, queueCoach } from './daily.js';
 import { conferenceLive } from './conference.js';
 
@@ -37,8 +38,23 @@ const talk = $('#talk'),
   input = $('#input'),
   hintBox = $('#hintBox');
 const state = preferences();
+const training = createSkills({
+  notify() {
+    document.dispatchEvent(new Event('echo-skills-updated'));
+    document.dispatchEvent(new Event('echo-sync-change'));
+  },
+  onError: () => toast('无法读写听力分析，请检查本机存储。'),
+});
+document.addEventListener('echo-skill', (e) => {
+  if (e.detail) training.record(e.detail);
+});
+document.addEventListener('echo-sync-applied', () => {
+  training.reload();
+  document.dispatchEvent(new Event('echo-skills-updated'));
+});
 const queuedAsk = queueCoach((data, signal) => sendRequest('ask', data, signal));
 const daily = createDaily({
+  getFocus: training.focus,
   enabledByDefault: isDesktop,
   getRoute: () => state.route,
   ask: (data, signal) => api('ask', data, signal),
@@ -715,6 +731,11 @@ let active = '';
 const views = {},
   opts = {
     api,
+    training,
+    practiceEar() {
+      changeView('vocabulary');
+      if (active === 'vocabulary') document.dispatchEvent(new Event('echo-start-ear'));
+    },
     names,
     progress,
     daily,
@@ -762,6 +783,8 @@ for (const h of [17, 28, 39, 24, 52, 66, 39, 25, 45, 56, 30, 21, 14]) {
   $('#bars').append(bar);
 }
 lesson();
+// Listening can schedule a word before the vocabulary page is opened.
+views.vocabulary = entries.vocabulary();
 changeView('listening');
 for (const page of [$('#conversation'), $('#studio')]) {
   for (const event of ['click', 'input', 'change'])

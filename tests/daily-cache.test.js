@@ -33,6 +33,21 @@ function fixture() {
     });
   return { env, open, items };
 }
+test('Next daily lesson uses current listening focus without regenerating an existing set', async () => {
+  const { env, open } = fixture();
+  let focus = [];
+  const page = open({ getFocus: () => focus });
+  await page.refresh();
+  assert.equal('focus' in env.calls[0], false);
+  focus = ['numbers', 'logic'];
+  await page.refresh();
+  assert.equal(env.calls.length, 1);
+  env.day = '2028-02-29';
+  await page.refresh();
+  assert.deepEqual(env.calls[1].focus, focus);
+  assert.equal(page.get().status, 'ready');
+});
+
 test('Daily pack survives restarts and changes model and difficulty only for a new day', async () => {
   const { env, open } = fixture();
   const first = open();

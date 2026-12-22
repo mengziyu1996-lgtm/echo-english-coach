@@ -1,7 +1,17 @@
 import { stopSpeaking } from './voice.js';
 import { node, button, listen, mark, savedItems, speak, toast, modal } from './ui.js';
 import { providerLabel } from './models.js';
-import { nextReview, queueInfo, planForDay, dueCard, readProgress, intervals } from './vocab-engine.js';
+import {
+  nextReview,
+  queueInfo,
+  planForDay,
+  dueCard,
+  readProgress,
+  intervals,
+  earRating,
+  queueListeningWords,
+} from './vocab-engine.js';
+import { drawEarPrompt, drawEarResult } from './ear-words.js';
 import { drawWordPlan } from './word-plan.js';
 import { keys, readPlan } from './progress-merge.js';
 import { drawReviewCurve } from './review-curve.js';
@@ -49,6 +59,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
       state.sequence,
       goals,
       planFocus,
+      mode === 'ear',
     );
   const shelf = node('aside', 'card wordShelf'),
     desk = node('section', 'card wordDesk');
@@ -85,6 +96,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     if (automatic.checked && mode === 'card' && current) speak(current[0]);
   };
   let mode = 'card',
+    earResult = null,
     current = null,
     turned = false,
     spelling = '',
@@ -97,6 +109,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   const cache = new Map();
   for (const [id, title] of [
     ['card', '单词卡'],
+    ['ear', '听音选义'],
     ['spell', '听音拼写'],
     ['list', '查词表'],
     ['curve', '复习曲线'],
@@ -216,6 +229,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   function next(play = false) {
     stop();
     single = false;
+    earResult = null;
     const choice = dailyPlan();
     if (reviewOnly && !extra && choice.reviewed >= goals.review) reviewOnly = false;
     currentDeck = reviewOnly ? state.deck : choice.deckId;
@@ -231,6 +245,11 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   function switchMode(id) {
     if (mode === id) return;
     stop();
+    if (earResult) {
+      current = null;
+      single = false;
+      earResult = null;
+    }
     if (id === 'curve' || id === 'list') {
       if (reviewOnly || single) current = null;
       reviewOnly = false;
@@ -240,6 +259,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     mode = id;
     turned = false;
     spelling = '';
+    if (mode === 'ear' && !single && !reviewOnly) return next();
     if (!current && mode !== 'list' && mode !== 'curve') return next(true);
     draw();
     if (mode === 'spell' && current) speak(current[0]);
@@ -251,14 +271,16 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     mode = 'card';
     next(true);
   }
-  function rate(rating) {
-    if (!current || !turned || !['card', 'spell'].includes(mode)) return;
+  function saveRating(rating) {
     const word = current[0],
       day = progress.summary().today;
     const r = nextReview(records.get(word), rating, day, ++state.sequence);
     records.set(word, r);
     persist();
     progress.record('word', word);
+    return r;
+  }
+  function continuePractice() {
     if (single) {
       single = false;
       mode = 'list';
@@ -266,6 +288,25 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
       return;
     }
     next(true);
+  }
+  function rate(rating) {
+    if (!current || !turned || !['card', 'spell'].includes(mode)) return;
+    saveRating(rating);
+    continuePractice();
+  }
+  function answerEar(result) {
+    if (!current || turned || mode !== 'ear') return;
+    stop();
+    const word = current[0];
+    const rating = earRating(records.get(word), result.correct, progress.summary().today);
+    turned = true;
+    earResult = { ...result, rating, record: saveRating(rating) };
+    draw();
+    document.dispatchEvent(
+      new CustomEvent('echo-skill', {
+        detail: { skill: 'vocabulary', id: 'ear:' + word, correct: result.correct },
+      }),
+    );
   }
   function flip() {
     if (!current || turned) return;
@@ -397,7 +438,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     }
     const [word, ipa, zh] = current;
     const prior = records.get(word);
-    const blind = mode === 'spell' && !turned;
+    const blind = (mode === 'spell' || mode === 'ear') && !turned;
     const meta = node('div', 'between wordMeta');
     meta.append(
       node(
@@ -405,13 +446,15 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
         '',
         decks[currentDeck] +
           '  /  ' +
-          (reviewOnly
-            ? '待复习 ' + info().due + ' 词'
-            : prior
-              ? prior.weak
-                ? '易忘词'
-                : '复习'
-              : '新词'),
+          (prior?.listening
+            ? '听力待练'
+            : reviewOnly
+              ? '待复习 ' + info().due + ' 词'
+              : prior
+                ? prior.weak
+                  ? '易忘词'
+                  : '复习'
+                : '新词'),
       ),
     );
     const actions = node('div', 'wordCardActions');
@@ -429,6 +472,17 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     body.append(meta);
     const focus = node('div', 'wordFocus');
     body.append(focus);
+    if (blind && mode === 'ear') {
+      drawEarPrompt({
+        focus,
+        foot,
+        card: current,
+        deck: wordBank[currentDeck],
+        onAnswer: answerEar,
+        onFallback: () => switchMode('card'),
+      });
+      return;
+    }
     if (blind) {
       const play = button('播放发音', () => speak(word), 'wordListen', 'sound', true);
       const form = node('form', 'wordSpell');
@@ -491,6 +545,10 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     }
     focus.append(node('p', 'wordMeaning', zh));
     examplePanel(word, zh);
+    if (mode === 'ear' && earResult) {
+      drawEarResult({ focus, foot, result: earResult, onNext: continuePractice });
+      return;
+    }
     const marks = node('div', 'wordMarks');
     const days = intervals[Math.min(intervals.length - 1, prior?.stage || 0)];
     for (const [rating, text, hint] of [
@@ -535,8 +593,8 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
         const r = records.get(word);
         return (
           filter === 'all' ||
-          (filter === 'new' && !r) ||
-          (filter === 'seen' && r) ||
+          (filter === 'new' && (!r || r.listening === 'new')) ||
+          (filter === 'seen' && r && r.listening !== 'new') ||
           (filter === 'due' && r?.due <= today) ||
           (filter === 'weak' && r?.weak) ||
           (filter === 'stars' && stars.has(word))
@@ -645,15 +703,27 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     if (
       root.hidden ||
       modal.open ||
-      mode !== 'card' ||
+      !['card', 'ear'].includes(mode) ||
       !current ||
       e.ctrlKey ||
       e.altKey ||
       e.metaKey ||
       e.repeat ||
-      e.target.closest?.('input,select,textarea,button:not(#wordFlip)')
+      e.target.closest?.('input,select,textarea')
     )
       return;
+    if (mode === 'ear') {
+      if (turned) return;
+      if (/^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        body.querySelectorAll('.earChoice')[Number(e.key) - 1]?.click();
+      } else if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        body.querySelector('#earReplay')?.click();
+      }
+      return;
+    }
+    if (e.target.closest?.('button:not(#wordFlip)')) return;
     if (e.code === 'Space' && !turned) {
       e.preventDefault();
       flip();
@@ -664,6 +734,37 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
   });
   document.addEventListener('echo-book', () => {
     if (!root.hidden && mode === 'list' && filter === 'stars') drawList();
+  });
+  document.addEventListener('echo-listening-words', ({ detail }) => {
+    if (!Array.isArray(detail?.words)) return;
+    const result = queueListeningWords(wordBank, records, progress.summary().today, detail.words, goals);
+    Object.assign(detail, result);
+    if (result.added.length) {
+      persist();
+      if (root.hidden) current = null;
+      else if (!turned && !single && !body.querySelector('#wordSpelling')?.value) next();
+      else {
+        drawShelf();
+        drawPlan();
+      }
+    }
+    if (detail.silent === true) return;
+    if (!result.matched.length) return toast('未在当前词库中找到这些词。');
+    if (!result.added.length) return toast('这些词已经在听力待练列表中。');
+    const later = result.deferred.length;
+    toast(
+      '已加入 ' +
+        result.added.length +
+        ' 个听力词' +
+        (later ? '，其中 ' + later + ' 个明天练。' : '，可在「听音选义」优先练习。'),
+    );
+  });
+  document.addEventListener('echo-start-ear', () => {
+    mode = 'ear';
+    planFocus = 'auto';
+    reviewOnly = false;
+    if (!root.hidden) next();
+    else current = null;
   });
   document.addEventListener('echo-sync-applied', () => {
     const incoming = readProgress(JSON.parse(localStorage.getItem(key)), wordBank);
@@ -691,7 +792,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     if (
       current &&
       mode !== 'curve' &&
-      (turned || body.querySelector('#wordSpelling')?.value) &&
+      (turned || mode === 'ear' || body.querySelector('#wordSpelling')?.value) &&
       JSON.stringify(previous) === JSON.stringify(records.get(current[0]))
     ) {
       drawShelf();
@@ -712,7 +813,7 @@ export function initVocabulary({ root, progress, api, getRoute, names }) {
     } else drawPlan();
   });
   document.addEventListener('echo-models', () => {
-    if (!root.hidden && turned && ['card', 'spell'].includes(mode)) {
+    if (!root.hidden && turned && ['card', 'spell', 'ear'].includes(mode)) {
       stop();
       drawCard();
     }
